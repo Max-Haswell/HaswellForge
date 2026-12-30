@@ -1,0 +1,38 @@
+name: Probe legacy mirrors
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe URLs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          URLS=(
+            "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+            "https://files.minecraftforge.net/fernflower-fix-1.0.zip"
+            "https://files.minecraftforge.net/maven/net/minecraftforge/installer/1.4/installer-1.4-shrunk.jar"
+            "https://files.minecraftforge.net/launch4j/launch4j-3.0.0-linux-x86_64.zip"
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp_snapshot/9.05-1.7.10/mcp_snapshot-9.05-1.7.10.zip"
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp/9.05-1.7.10/mcp-9.05-1.7.10.zip"
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/versions.json"
+            "https://maven.minecraftforge.net/releases/net/minecraftforge/gradle/ForgeGradle/1.2.3/ForgeGradle-1.2.3.jar"
+          )
+          OUT="Mirror probe (run ${{ github.run_id }}):\n\n"
+          for u in "${URLS[@]}"; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 25 "$u" || echo ERR)
+            OUT="${OUT}${CODE} ${u}\n"
+          done
+          python3 - <<'PY'
+          import os, subprocess
+          out = os.environ['OUT'].replace('\\n', '\n')
+          subprocess.check_call(['gh','api','-X','POST','repos/'+os.environ['GH_REPO']+'/issues',
+              '-f','title=Mirror probe results','-f','body='+out])
+          PY
