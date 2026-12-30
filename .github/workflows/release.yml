@@ -12,6 +12,9 @@ permissions:
   statuses: write
   issues: write
 
+env:
+  GRADLE_USER_HOME: ${{ github.workspace }}/.gradle
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -28,10 +31,13 @@ jobs:
       - name: Validate repository
         run: python3 scripts/validate-repo.py
 
-      - name: Build Forge release packages
+      - name: Prime ForgeGradle legacy cache
+        run: python3 scripts/prime-fg-cache.py
+
+      - name: Build Forge release package
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --stacktrace packageUniversal packageInstaller 2>&1 | tee build-release.log
+          ./gradlew --no-daemon --stacktrace packageUniversal 2>&1 | tee build-release.log
 
       - name: Report build failure via API
         if: failure()
@@ -42,7 +48,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, subprocess
-          log = open('build-release.log', errors='replace').read()[-20000:]
+          log = open('build-release.log', errors='replace').read()[-20000:] if os.path.exists('build-release.log') else 'Build log unavailable'
           lines = [l.strip() for l in log.splitlines() if l.strip()]
           keys = ('what went wrong', 'could not', 'failure', 'exception',
                   'error', '404', '403', 'timeout', 'execution failed', 'unable')
@@ -55,7 +61,6 @@ jobs:
                   '-f', 'state=failure', '-f', 'context=release-diag-%d' % i,
                   '-f', 'description=' + line[:140]])
               if code != 0:
-                  print('Status API failed, falling back to issue')
                   body = 'Release build diagnostics (run %s):\n\n```\n%s\n```' % (
                       os.environ.get('GITHUB_RUN_ID', ''), log[-6000:])
                   subprocess.call([
@@ -70,9 +75,6 @@ jobs:
         run: |
           mkdir -p dist
           cp build/distributions/forge-v1-universal.jar dist/v1.jar
-          if [ -f build/distributions/forge-v1-installer.jar ]; then
-            cp build/distributions/forge-v1-installer.jar dist/v1-installer.jar
-          fi
           ls -lh dist
 
       - name: Publish GitHub release
