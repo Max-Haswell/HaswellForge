@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="Haswell-Forge" width="320">
+  <a href="logo.png"><img src="logo.png" alt="HaswellForge" width="760"></a>
 </p>
 
 <h1 align="center">Haswell-Forge</h1>
