@@ -1045,7 +1045,7 @@ public class Configuration
         }
         catch (IOException e)
         {
-            FMLLog.log(Level.SEVERE, e, "An IOException occurred while loading config file %s", file);
+            FMLLog.log(Level.ERROR, e, "An IOException occurred while loading config file %s", file);
         }
         finally
         {
@@ -1118,7 +1118,7 @@ public class Configuration
         }
         catch (IOException e)
         {
-            FMLLog.log(Level.SEVERE, e, "An IOException occurred while saving config file %s", file);
+            FMLLog.log(Level.ERROR, e, "An IOException occurred while saving config file %s", file);
         }
     }
 
