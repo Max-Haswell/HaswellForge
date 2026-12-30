@@ -363,7 +363,7 @@ public class FMLDeobfuscatingRemapper extends Remapper {
         }
         catch (IOException e)
         {
-            e.printStackTrace();
+            FMLRelaunchLog.log(Level.WARN, e, "Failed to read class %s while computing super maps", name);
         }
     }
     public void mergeSuperMaps(String name, String superName, String[] interfaces)

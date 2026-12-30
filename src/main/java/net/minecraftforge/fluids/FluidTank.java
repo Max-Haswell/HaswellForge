@@ -180,7 +180,7 @@ public class FluidTank implements IFluidTank
 
             if (tile != null)
             {
-                FluidEvent.fireEvent(new FluidEvent.FluidDrainingEvent(fluid, tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, this, drained));
+                FluidEvent.fireEvent(new FluidEvent.FluidDrainingEvent(stack, tile.getWorldObj(), tile.xCoord, tile.yCoord, tile.zCoord, this, drained));
             }
         }
         return stack;

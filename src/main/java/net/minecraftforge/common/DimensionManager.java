@@ -338,7 +338,7 @@ public class DimensionManager
                     FMLLog.warning("Unexpected world unload - world %d is already unloaded", id);
                 }
             } catch (MinecraftException e) {
-                e.printStackTrace();
+                FMLLog.log(Level.ERROR, e, "An exception occurred while saving world %d during unload", id);
             }
             finally
             {

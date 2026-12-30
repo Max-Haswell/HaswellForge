@@ -181,7 +181,7 @@ def check_release_version():
     forge_version = os.path.join(ROOT, "src", "main", "java", "net", "minecraftforge", "common", "ForgeVersion.java")
     with open(forge_version, encoding="utf-8") as fh:
         text = fh.read()
-    expected = {"majorVersion": 8, "minorVersion": 0, "revisionVersion": 0, "buildVersion": 0}
+    expected = {"majorVersion": 9, "minorVersion": 0, "revisionVersion": 0, "buildVersion": 0}
     for name, value in expected.items():
         match = re.search(r"public static final int\s+" + name + r"\s*=\s*(\d+)\s*;", text)
         if not match or int(match.group(1)) != value:
@@ -189,8 +189,8 @@ def check_release_version():
                 name, value, match.group(1) if match else "missing"))
     gradle = os.path.join(ROOT, "build.gradle")
     with open(gradle, encoding="utf-8") as fh:
-        if "version = 'v8'" not in fh.read():
-            fail(rel(gradle), "expected release version = 'v8'")
+        if "version = 'v9'" not in fh.read():
+            fail(rel(gradle), "expected release version = 'v9'")
 
 
 def main():

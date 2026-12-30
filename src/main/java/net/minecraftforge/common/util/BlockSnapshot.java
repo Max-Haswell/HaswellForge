@@ -109,7 +109,7 @@ public class BlockSnapshot implements Serializable
 
     public static BlockSnapshot readFromNBT(NBTTagCompound tag)
     {
-        NBTTagCompound nbt = tag.getBoolean("hasTE") ? null : tag.getCompoundTag("tileEntity");
+        NBTTagCompound nbt = tag.getBoolean("hasTE") ? tag.getCompoundTag("tileEntity") : null;
 
         return new BlockSnapshot(
                 tag.getInteger("dimension"),
@@ -165,7 +165,7 @@ public class BlockSnapshot implements Serializable
 
     public boolean restore(boolean force, boolean applyPhysics) 
     {
-        if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x & 15, y, z & 15) != meta) 
+        if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x, y, z) != meta) 
         {
             if (force)
             {
@@ -198,7 +198,7 @@ public class BlockSnapshot implements Serializable
 
     public boolean restoreToLocation(World world, int x, int y, int z, boolean force, boolean applyPhysics)
     {
-        if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x & 15, y, z & 15) != meta)
+        if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x, y, z) != meta)
         {
             if (force)
             {

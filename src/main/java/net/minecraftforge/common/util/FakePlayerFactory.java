@@ -46,6 +46,10 @@ public class FakePlayerFactory
 
     public static void unloadWorld(WorldServer world)
     {
+        if (MINECRAFT_PLAYER != null && MINECRAFT_PLAYER.worldObj == world)
+        {
+            MINECRAFT_PLAYER = null;
+        }
         Iterator<Entry<GameProfile, FakePlayer>> itr = fakePlayers.entrySet().iterator();
         while (itr.hasNext())
         {

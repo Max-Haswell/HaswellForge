@@ -203,8 +203,30 @@ VersionChecker) этим изменением не затронута.
 * Пустые catch при закрытии потоков в `Loader` находятся в `finally` после уже залогированной основной ошибки — приемлемо.
 * `FMLRelaunchLog.configureLogging` теоретически может вызваться до установки стороны; на практике сторона выставляется раньше первого лога.
 
-## Версия (v8)
+## Восьмой аудит (v9): H1–H9
 
-Релиз v8: внутренняя версия `ForgeVersion = 8.0.0.0`, тег и файлы — `v8`
-(`HaswellForge-v8.jar`, `HaswellForge-v8-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| H1 | Инвертированный тернарник: `hasTE ? null : getCompoundTag(...)` | `BlockSnapshot.readFromNBT` | NBT тайл-сущности всегда терялся при сериализации снимка блока (write пишет hasTE=true и сам compound) | `hasTE ? getCompoundTag("tileEntity") : null` |
+| H2 | `getBlockMetadata(x & 15, y, z & 15)` — поиск меты в чанке 0..15 вместо фактического | `BlockSnapshot.restore/restoreToLocation` | Неверное сравнение меты вне диапазона 0..15 (и для отрицательных координат): лишний или пропущенный restore | Передавать сырые x/z (маскирование внутри чанка делает сам World) |
+| H3 | При полном опустошении танка `fluid` выставлялся в null до публикации события | `FluidTank.drain` | `FluidDrainingEvent` приходил обработчикам с null-жидкостью | В событие передаётся вытекающий стек (копия дренированного) |
+| H4 | Разыменование цепочки `playerNetServerHandler.netManager.channel()` без null-проверок; REPLY при null-диспетчере падал в Guava NPE | `FMLOutboundHandler` (PLAYER/ALL/DIMENSION/ALLAROUNDPOINT/TOSERVER/REPLY) | NPE посреди рассылки при fake-игроках и отключающихся клиентах (комментарий «skip fake players» не покрывал null-канал) | Единый `dispatcherFor` с полной null-цепочкой; для REPLY — понятный `IllegalStateException` |
+| H5 | `MINECRAFT_PLAYER` не сбрасывался в `unloadWorld` | `FakePlayerFactory` | После выгрузки мира возвращался фейковый игрок из мёртвого мира | Сброс поля при совпадении мира |
+| H6 | Рекурсивный обход всех подкаталогов без защиты от циклов | `DirectoryDiscoverer.exploreFileSystem` | Symlink-цикл → `StackOverflowError` при обнаружении модов | Множество посещённых канонических путей; повторные пропускаются с предупреждением |
+| H7 | Битые ссылки зависимостей (`""`, `"@"`, `"a@b@c"`) уходили в `VersionParser` и падали голым `RuntimeException` мимо обработки parseFailure | `Loader.computeDependencies` | Двусмысленный краш вместо `LoaderException` с текстом «Unable to parse dependency string» | Предварительная проверка формы ссылки до парсинга |
+| H8 | mcmod.info с JSON `null` → `gson.fromJson` возвращает null → NPE | `MetadataCollection.from` | Краш discovery вместо пустой коллекции метаданных | Null-check распарсенной коллекции → пустая коллекция |
+| H9 | Остатки голого `printStackTrace` в runtime-путях | `GuiSelectString`, `EventSubscriptionTransformer`, `FMLDeobfuscatingRemapper`, `DimensionManager.unloadWorlds`, `FMLLaunchHandler` (дубль к уже залогированной ошибке), `ClientCommandHandler` | Ошибки тонули в stderr без контекста; в одном случае дублировались | Единообразное `FMLLog`/`FMLRelaunchLog` с контекстом; дубль убран |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLSanityChecker` — разбор jar-URL (`substring(5)` под `file:` в path) корректен.
+* `SplashProgress` — `images[0]` и `% getFrames()` недостижимы при успешной загрузке текстуры; остальные `printStackTrace` там ведут в `RuntimeException`.
+* `ServerLaunchWrapper` — `System.err` уместен до инициализации логгера.
+* `ForgeHooks.onPlayerBlockPlace` — `blockSnapshots.get(0)` под guard'ом `size() == 1`.
+* `ModDiscoverer.identifyMods` — `findMods` у JAR/DIR discoverer'ов никогда не возвращает null.
+
+## Версия (v9)
+
+Релиз v9: внутренняя версия `ForgeVersion = 9.0.0.0`, тег и файлы — `v9`
+(`HaswellForge-v9.jar`, `HaswellForge-v9-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

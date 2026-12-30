@@ -15,8 +15,11 @@ package cpw.mods.fml.common.discovery;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 
 import org.apache.logging.log4j.Level;
@@ -43,11 +46,13 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
     }
 
     private ASMDataTable table;
+    private final Set<String> visitedDirs = new HashSet<String>();
 
     @Override
     public List<ModContainer> discover(ModCandidate candidate, ASMDataTable table)
     {
         this.table = table;
+        visitedDirs.clear();
         List<ModContainer> found = Lists.newArrayList();
         FMLLog.fine("Examining directory %s for potential mods", candidate.getModContainer().getName());
         exploreFileSystem("", candidate.getModContainer(), found, candidate, null);
@@ -60,6 +65,20 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
 
     public void exploreFileSystem(String path, File modDir, List<ModContainer> harvestedMods, ModCandidate candidate, MetadataCollection mc)
     {
+        String canonicalPath;
+        try
+        {
+            canonicalPath = modDir.getCanonicalPath();
+        }
+        catch (IOException e)
+        {
+            canonicalPath = modDir.getAbsolutePath();
+        }
+        if (!visitedDirs.add(canonicalPath))
+        {
+            FMLLog.warning("Skipping already visited directory %s (possible symlink loop)", modDir.getPath());
+            return;
+        }
         if (path.length() == 0)
         {
             File metadata = new File(modDir, "mcmod.info");

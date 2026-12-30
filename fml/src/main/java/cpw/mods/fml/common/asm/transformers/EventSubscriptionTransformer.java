@@ -42,7 +42,10 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
+import org.apache.logging.log4j.Level;
+
 import cpw.mods.fml.common.eventhandler.Event;
+import cpw.mods.fml.relauncher.FMLRelaunchLog;
 
 public class EventSubscriptionTransformer implements IClassTransformer
 {
@@ -77,7 +80,7 @@ public class EventSubscriptionTransformer implements IClassTransformer
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLRelaunchLog.log(Level.ERROR, e, "Failed to transform event class %s", name);
         }
 
         return bytes;

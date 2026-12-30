@@ -711,6 +711,13 @@ public class Loader
                 parseFailure = true;
                 continue;
             }
+
+            // Empty or multiply-versioned references cannot be parsed by VersionParser
+            if (target.isEmpty() || target.replace("@", "").isEmpty() || target.split("@").length > 2)
+            {
+                parseFailure = true;
+                continue;
+            }
             // before elements are things we are loaded before (so they are our dependants)
             if ("required-before".equals(instruction) || "before".equals(instruction))
             {

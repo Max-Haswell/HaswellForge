@@ -69,6 +69,10 @@ public class MetadataCollection
             {
                 collection = gson.fromJson(rootElement, MetadataCollection.class);
             }
+            if (collection == null)
+            {
+                return new MetadataCollection();
+            }
             collection.parseModMetadataList();
             return collection;
         }

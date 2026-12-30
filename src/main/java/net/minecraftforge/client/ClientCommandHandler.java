@@ -1,5 +1,8 @@
 package net.minecraftforge.client;
 
+import org.apache.logging.log4j.Level;
+
+import cpw.mods.fml.common.FMLLog;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
@@ -88,7 +91,7 @@ public class ClientCommandHandler extends CommandHandler
         catch (Throwable t)
         {
             sender.addChatMessage(format(RED, "commands.generic.exception"));
-            t.printStackTrace();
+            FMLLog.log(Level.ERROR, t, "An exception occurred while executing client command");
         }
 
         return -1;
