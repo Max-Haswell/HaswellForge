@@ -30,7 +30,7 @@ public class CertificateHelper {
     @Deprecated
     public static String getFingerprint(Certificate certificate)
     {
-        return fingerprint(certificate != null ? certificate.getEncoded() : null, "SHA-1");
+        return fingerprint(certificate, "SHA-1");
     }
 
     /**
@@ -38,7 +38,7 @@ public class CertificateHelper {
      */
     public static String getSha256Fingerprint(Certificate certificate)
     {
-        return fingerprint(certificate != null ? certificate.getEncoded() : null, "SHA-256");
+        return fingerprint(certificate, "SHA-256");
     }
 
     /**
@@ -55,16 +55,16 @@ public class CertificateHelper {
         return fingerprint(buffer, "SHA-256");
     }
 
-    private static String fingerprint(byte[] bytes, String algorithm)
+    private static String fingerprint(Certificate certificate, String algorithm)
     {
-        if (bytes == null)
+        if (certificate == null)
         {
             return "NO VALID CERTIFICATE FOUND";
         }
         try
         {
             MessageDigest md = MessageDigest.getInstance(algorithm);
-            md.update(bytes);
+            md.update(certificate.getEncoded());
             return hexify(md.digest());
         }
         catch (Exception e)
