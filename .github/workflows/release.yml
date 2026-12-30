@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
   checks: write
+  statuses: write
+  issues: write
 
 jobs:
   release:
@@ -48,10 +50,19 @@ jobs:
           if not picked:
               picked = lines[-8:]
           for i, line in enumerate(picked):
-              subprocess.call([
+              code = subprocess.call([
                   'gh', 'api', '-X', 'POST', 'statuses/' + os.environ['SHA'],
                   '-f', 'state=failure', '-f', 'context=release-diag-%d' % i,
                   '-f', 'description=' + line[:140]])
+              if code != 0:
+                  print('Status API failed, falling back to issue')
+                  body = 'Release build diagnostics (run %s):\n\n```\n%s\n```' % (
+                      os.environ.get('GITHUB_RUN_ID', ''), log[-6000:])
+                  subprocess.call([
+                      'gh', 'api', '-X', 'POST', 'repos/' + os.environ['GH_REPO'] + '/issues',
+                      '-f', 'title=Release build diagnostics',
+                      '-f', 'body=' + body])
+                  break
           print('Reported %d diagnostic lines' % len(picked))
           PY
 
