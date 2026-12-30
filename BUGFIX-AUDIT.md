@@ -225,8 +225,26 @@ VersionChecker) этим изменением не затронута.
 * `ForgeHooks.onPlayerBlockPlace` — `blockSnapshots.get(0)` под guard'ом `size() == 1`.
 * `ModDiscoverer.identifyMods` — `findMods` у JAR/DIR discoverer'ов никогда не возвращает null.
 
-## Версия (v9)
+## Девятый аудит (v10): I1–I5
 
-Релиз v9: внутренняя версия `ForgeVersion = 9.0.0.0`, тег и файлы — `v9`
-(`HaswellForge-v9.jar`, `HaswellForge-v9-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| I1 | Парсер аргументов использовал возвращаемое значение `Map.put` как «ожидающий флаг»: при встрече флага с уже ожидающим флагом новый флаг терялся (`put` возвращал null, а следующее значение становилось standalone); дубль ключа ломал парсинг | `FMLTweaker.acceptOptions` | Аргументы вида `--width --height 1080`: `--height` терялся, `1080` уходил в standalone; завершающий флаг без значения не попадал в `launchArgs` вовсе | Ожидающий флаг закрывается пустой строкой, новый флаг обрабатывается заново; хвост после цикла сбрасывается в `launchArgs` |
+| I2 | `setResult` разыменовывал `result` без проверки (в отличие от `getResult`) | `StartupQuery` | Ответ на notify-запрос (`result == null`) из GUI/server-обработчика → NPE вместо игнорирования | Null-check в `setResult` по образцу `getResult` |
+| I3 | `getSidedDelegate().haltGame(...)` и `sidedDelegate.serverStopped()` без null-проверок | `FMLCommonHandler.raiseException`, `handleServerStopped` | NPE маскировала исходную ошибку при вызове до `beginLoading` / при сбое инициализации стороны | Guard'ы: в `raiseException` при отсутствии делегата — severe-лог и проброс исходной ошибки в `RuntimeException` |
+| I4 | `dispatcher.completeHandshake(...)` без проверки на null | `HandshakeCompletionHandler.channelRead0` | Случайный/повторный CompleteHandshake → NPE в netty-канале | Null-guard диспетчера с предупреждением в лог |
+| I5 | `StatList.objectUseStats[Item.getIdFromItem(...)]` без проверки границ; `isToolEffective(null, ...)` — NPE; `URI.create(url)` бросал `IllegalArgumentException` на невалидных символах ссылки в чате | `ForgeHooks.onPlaceItemIntoWorld`, `isToolEffective`, `newChatWithLinks` | AIOOBE при ID предмета ≥ 32000 и NPE при null-записи статистики; NPE публичного API; краш обработки чата сообщением с URL вида `http://site/{x}` | Bounds/null-guard'ы; try/catch вокруг `URI.create` с трактовкой как обычный текст |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLCommonHandler.computeBranding` — `brandingsNoMC` является subList-view от ImmutableList, но список неизменяем, а наружу отдаётся только `ImmutableList.copyOf` — безопасно.
+* `FMLCommonHandler.callForgeMethod` ловит только `Exception` — `Error` (LinkageError/OOM) намеренно не глотаются.
+* `ListenerList.unregisterAll`/`clearBusID` — итерация immutable-снапшота `allLists` без лока безопасна; размеры массивов согласованы через `EventBus` → `ListenerList.resize`.
+* `FMLModContainer.searchForVersionProperties` — catch-all с `Throwables.propagateIfPossible` корректен: IOException логируется и возвращает null.
+* Остальные делегирующие методы `FMLCommonHandler` (`getSide`, `getSavesDirectory` и т.п.) вызываются только после `beginLoading` — массовые guard'ы не добавлены; точечно закрыты пути crash-reporting/остановки.
+
+## Версия (v10)
+
+Релиз v10: внутренняя версия `ForgeVersion = 10.0.0.0`, тег и файлы — `v10`
+(`HaswellForge-v10.jar`, `HaswellForge-v10-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

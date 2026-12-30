@@ -62,11 +62,12 @@ public class FMLTweaker implements ITweaker {
             {
                 if (classifier != null)
                 {
-                    classifier = launchArgs.put(classifier, "");
+                    launchArgs.put(classifier, "");
+                    classifier = null;
                 }
-                else if (arg.contains("="))
+                if (arg.contains("="))
                 {
-                    classifier = launchArgs.put(arg.substring(0, arg.indexOf('=')), arg.substring(arg.indexOf('=') + 1));
+                    launchArgs.put(arg.substring(0, arg.indexOf('=')), arg.substring(arg.indexOf('=') + 1));
                 }
                 else
                 {
@@ -77,13 +78,19 @@ public class FMLTweaker implements ITweaker {
             {
                 if (classifier != null)
                 {
-                    classifier = launchArgs.put(classifier, arg);
+                    launchArgs.put(classifier, arg);
+                    classifier = null;
                 }
                 else
                 {
                     this.standaloneArgs.add(arg);
                 }
             }
+        }
+
+        if (classifier != null)
+        {
+            launchArgs.put(classifier, "");
         }
 
         if (!this.launchArgs.containsKey("--version"))

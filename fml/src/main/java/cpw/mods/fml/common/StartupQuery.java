@@ -74,7 +74,10 @@ public class StartupQuery {
 
     public void setResult(boolean result)
     {
-        this.result.set(result);
+        if (this.result != null)
+        {
+            this.result.set(result);
+        }
     }
 
     public String getText()

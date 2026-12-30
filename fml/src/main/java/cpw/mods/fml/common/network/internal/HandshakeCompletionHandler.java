@@ -14,6 +14,11 @@ public class HandshakeCompletionHandler extends SimpleChannelInboundHandler<FMLM
     protected void channelRead0(ChannelHandlerContext ctx, CompleteHandshake msg) throws Exception
     {
         NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).getAndRemove();
+        if (dispatcher == null)
+        {
+            FMLLog.warning("Received handshake completion without an active dispatcher, ignoring");
+            return;
+        }
         dispatcher.completeHandshake(msg.target);
     }
 

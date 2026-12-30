@@ -141,6 +141,10 @@ public class ForgeHooks
 
     public static boolean isToolEffective(ItemStack stack, Block block, int metadata)
     {
+        if (stack == null || stack.getItem() == null)
+        {
+            return false;
+        }
         for (String type : stack.getItem().getToolClasses(stack))
         {
             if (block.isToolEffective(type, metadata))
@@ -414,7 +418,16 @@ public class ForgeHooks
             IChatComponent link = new ChatComponentText(url);
 
             // Add schema so client doesn't crash; default to HTTPS for safety.
-            if (URI.create(url).getScheme() == null)
+            String scheme = null;
+            try
+            {
+                scheme = URI.create(url).getScheme();
+            }
+            catch (IllegalArgumentException e)
+            {
+                // Not a valid URI (e.g. contains '{' or '}') - keep the text as is
+            }
+            if (scheme == null)
             {
                 url = "https://" + url;
             }
@@ -572,7 +585,11 @@ public class ForgeHooks
 
                     world.markAndNotifyBlock(blockX, blockY, blockZ, null, oldBlock, newBlock, updateFlag);
                 }
-                player.addStat(StatList.objectUseStats[Item.getIdFromItem(itemstack.getItem())], 1);
+                int itemId = Item.getIdFromItem(itemstack.getItem());
+                if (itemId >= 0 && itemId < StatList.objectUseStats.length && StatList.objectUseStats[itemId] != null)
+                {
+                    player.addStat(StatList.objectUseStats[itemId], 1);
+                }
             }
         }
         world.capturedBlockSnapshots.clear();

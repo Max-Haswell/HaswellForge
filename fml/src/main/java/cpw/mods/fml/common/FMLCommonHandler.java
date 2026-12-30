@@ -167,7 +167,16 @@ public class FMLCommonHandler
         FMLLog.log(Level.ERROR, exception, "Something raised an exception. The message was '%s'. 'stopGame' is %b", message, stopGame);
         if (stopGame)
         {
-            getSidedDelegate().haltGame(message,exception);
+            IFMLSidedHandler delegate = getSidedDelegate();
+            if (delegate != null)
+            {
+                delegate.haltGame(message, exception);
+            }
+            else
+            {
+                FMLLog.severe("No sided delegate available to halt the game for: %s", message);
+                throw new RuntimeException(message, exception);
+            }
         }
     }
 
@@ -478,7 +487,10 @@ public class FMLCommonHandler
 
     public void handleServerStopped()
     {
-        sidedDelegate.serverStopped();
+        if (sidedDelegate != null)
+        {
+            sidedDelegate.serverStopped();
+        }
         MinecraftServer server = getMinecraftServerInstance();
         Loader.instance().serverStopped();
         // FORCE the internal server to stop: hello optifine workaround!
