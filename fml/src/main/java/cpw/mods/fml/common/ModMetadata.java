@@ -33,6 +33,7 @@ public class ModMetadata
     public String modId;
     public String name;
     public String description = "";
+    public String license = "";
 
     public String url = "";
     public String updateUrl = "";

@@ -37,6 +37,8 @@ import com.google.common.base.CharMatcher;
 import com.google.common.collect.ImmutableSet;
 
 import cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry;
+import org.apache.logging.log4j.Level;
+
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.FMLInjectionData;
@@ -1043,7 +1045,7 @@ public class Configuration
         }
         catch (IOException e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.SEVERE, e, "An IOException occurred while loading config file %s", file);
         }
         finally
         {
@@ -1052,14 +1054,14 @@ public class Configuration
                 try
                 {
                     buffer.close();
-                } catch (IOException e){}
+                } catch (IOException e) { FMLLog.warning("Failed to close config file %s", file); }
             }
             if (input != null)
             {
                 try
                 {
                     input.close();
-                } catch (IOException e){}
+                } catch (IOException e) { FMLLog.warning("Failed to close config file %s", file); }
             }
         }
 
@@ -1116,7 +1118,7 @@ public class Configuration
         }
         catch (IOException e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.SEVERE, e, "An IOException occurred while saving config file %s", file);
         }
     }
 

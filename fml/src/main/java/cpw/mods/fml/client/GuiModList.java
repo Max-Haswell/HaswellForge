@@ -218,6 +218,10 @@ public class GuiModList extends GuiScreen
                    shifty = drawLine(String.format("Credits: %s", selectedMod.getMetadata().credits), offset, shifty);
                 }
                 shifty = drawLine(String.format("Authors: %s", selectedMod.getMetadata().getAuthorList()), offset, shifty);
+                if (!Strings.isNullOrEmpty(selectedMod.getMetadata().license))
+                {
+                    shifty = drawLine(String.format("License: %s", selectedMod.getMetadata().license), offset, shifty);
+                }
                 shifty = drawLine(String.format("URL: %s", selectedMod.getMetadata().url), offset, shifty);
                 shifty = drawLine(selectedMod.getMetadata().childMods.isEmpty() ? "No child mods for this mod" : String.format("Child mods: %s", selectedMod.getMetadata().getChildModList()), offset, shifty);
                 int rightSide = this.width - offset - 20;

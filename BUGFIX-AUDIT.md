@@ -157,8 +157,27 @@ VersionChecker) этим изменением не затронута.
   недостижима, но общий catch оборачивает в `LoaderException` с причиной —
   приемлемо.
 
-## Версия (v6)
+## Шестой аудит (v7): F1–F7
 
-Релиз v6: внутренняя версия `ForgeVersion = 6.0.0.0`, тег и файлы — `v6`
-(`Haswell-Forge-v6.jar`, `Haswell-Forge-v6-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| F1 | `EntityJoinWorldEvent` публикуется в `spawnEntityInWorld` до добавления сущности в чанк; обработчик, сам добавивший сущность (вызов `addEntityToWorld`/`spawnEntityInWorld`), приводил к повторной регистрации: сущность дважды в чанке и в `loadedEntityList` (аналог открытого issue #7519 у MinecraftForge) | `patches/minecraft/net/minecraft/world/World.java.patch` (`spawnEntityInWorld`, `addEntityToWorld`, загрузка сущностей чанка) | Дубль сущности в мире, двойное обновление; у дропа — дюп предметов | После события повторно проверять `addedToChunk` (`field_98038_p`) в `spawnEntityInWorld`; contains-guard'ы перед `loadedEntityList.add` в остальных точках; заголовки ханков патча пересчитаны |
+| F2 | Ошибки чтения/записи конфигов: `printStackTrace()` вместо лога, пустые catch при закрытии потоков (аналог #9444/#7963) | `Configuration.load()/save()` | Тихая потеря конфига: изменения не сохранялись, в логе ничего нет | `FMLLog.log(Level.SEVERE, e, ...)` при загрузке/сохранении; warning при неудачном закрытии |
+| F3 | `ModIdData.toBytes` писал `blockSubstitutions.size()` второй раз вместо `itemSubstitutions.size()` | `FMLHandshakeMessage.ModIdData` | При разных размерах множеств клиент читал неверное число item-substitutions — рассинхронизация handshake-пакета | Писать `itemSubstitutions.size()` |
+| F4 | `NetworkModHolder.check` разыменовывал `checker`; `acceptVersion(null)` падал NPE в `DefaultArtifactVersion` | `NetworkModHolder` | NPE при проверке модлиста (holder без чекера; null-версия от удалённой стороны) | Null-guard чекера (warning + accept) и null-guard версии (reject) |
+| F5 | `ASMModParser.isBaseMod` и `toString` разыменовывали `asmSuperType`, который бывает null (пустой superClass в ASM сихронизации) | `ASMModParser` | NPE при обнаружении интерфейсов/классов без суперкласса | Null-guard в `isBaseMod` (false) и тернарная подстановка в `toString` |
+| F6 | `ASMEventHandler`: ThreadContext «mod» не очищался при исключении обработчика; кэш врапперов — несинхронизированный `HashMap` | `ASMEventHandler.invoke/createWrapper` | Устаревший мод в логах после падения; гонка при регистрации обработчиков с разных потоков | Очистка контекста в `finally`; `Collections.synchronizedMap` для кэша |
+| F7 | В `ModMetadata` не было поля лицензии (аналог PR #10633/#10627 у MinecraftForge) | `ModMetadata`, `GuiModList` | Моды не могли указать лицензию в mcmod.info | Добавлено поле `license` (Gson по имени поля) и строка «License: …» в GUI списка модов при непустом значении |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ModCandidate.addClassEntry` — имя со слешами в `foundClasses` до нормализации совместимо с последующими проверками; null-`table` в штатном потоке discovery невозможен.
+* `TracingPrintStream` переопределяет только `println(Object/String)` — остальные перегрузки `PrintStream` в рантайме не используются трассировкой FML.
+* `SimpleChannelHandlerWrapper.exceptionCaught` логирует исключение и делегирует в `super` — поведение корректно.
+* `Event.setResult` не проверяет `hasResult()` перед записью — сложившийся контракт API; ужесточение сломает моды.
+
+## Версия (v7)
+
+Релиз v7: внутренняя версия `ForgeVersion = 7.0.0.0`, тег и файлы — `v7`
+(`Haswell-Forge-v7.jar`, `Haswell-Forge-v7-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

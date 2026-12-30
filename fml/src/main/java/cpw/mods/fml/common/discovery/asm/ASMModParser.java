@@ -89,7 +89,7 @@ public class ASMModParser
         return Objects.toStringHelper("ASMAnnotationDiscoverer")
                 .add("className", asmType.getClassName())
                 .add("classVersion", classVersion)
-                .add("superName", asmSuperType.getClassName())
+                .add("superName", asmSuperType != null ? asmSuperType.getClassName() : "<none>")
                 .add("annotations", annotations)
                 .add("isBaseMod", isBaseMod(Collections.<String>emptyList()))
                 .add("baseModProperties", baseModProperties)
@@ -127,7 +127,12 @@ public class ASMModParser
 
     public boolean isBaseMod(List<String> rememberedTypes)
     {
-        return getASMSuperType().equals(Type.getType("LBaseMod;")) || getASMSuperType().equals(Type.getType("Lnet/minecraft/src/BaseMod;"))|| rememberedTypes.contains(getASMSuperType().getClassName());
+        Type superType = getASMSuperType();
+        if (superType == null) // Interfaces and classes without a superclass have no super type
+        {
+            return false;
+        }
+        return superType.equals(Type.getType("LBaseMod;")) || superType.equals(Type.getType("Lnet/minecraft/src/BaseMod;")) || rememberedTypes.contains(superType.getClassName());
     }
 
     public void setBaseModProperties(String foundProperties)

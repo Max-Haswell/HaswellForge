@@ -210,7 +210,7 @@ public abstract class FMLHandshakeMessage {
             {
                 ByteBufUtils.writeUTF8String(buffer, entry);
             }
-            ByteBufUtils.writeVarInt(buffer, blockSubstitutions.size(), 3);
+            ByteBufUtils.writeVarInt(buffer, itemSubstitutions.size(), 3);
 
             for (String entry: itemSubstitutions)
             {

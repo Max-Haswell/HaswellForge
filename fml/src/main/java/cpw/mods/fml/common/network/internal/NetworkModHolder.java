@@ -201,6 +201,10 @@ public class NetworkModHolder
 
     public boolean acceptVersion(String version)
     {
+        if (version == null)
+        {
+            return false;
+        }
         if (acceptableRange!=null)
         {
             return acceptableRange.containsVersion(new DefaultArtifactVersion(version));
@@ -211,6 +215,11 @@ public class NetworkModHolder
 
     public boolean check(Map<String,String> data, Side side)
     {
+        if (checker == null) // Custom checker can be absent if holder was constructed without one
+        {
+            FMLLog.warning("No network checker registered for mod %s; accepting remote versions", container.getModId());
+            return true;
+        }
         return checker.check(data, side);
     }
 

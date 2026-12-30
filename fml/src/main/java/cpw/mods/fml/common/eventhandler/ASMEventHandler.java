@@ -3,7 +3,9 @@ package cpw.mods.fml.common.eventhandler;
 import static org.objectweb.asm.Opcodes.*;
 
 import java.lang.reflect.Method;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 
 import org.apache.logging.log4j.ThreadContext;
 import org.objectweb.asm.ClassWriter;
@@ -20,7 +22,7 @@ public class ASMEventHandler implements IEventListener
     private static final String HANDLER_DESC = Type.getInternalName(IEventListener.class);
     private static final String HANDLER_FUNC_DESC = Type.getMethodDescriptor(IEventListener.class.getDeclaredMethods()[0]);
     private static final ASMClassLoader LOADER = new ASMClassLoader();
-    private static final HashMap<Method, Class<?>> cache = Maps.newHashMap();
+    private static final Map<Method, Class<?>> cache = Collections.synchronizedMap(Maps.<Method, Class<?>>newHashMap());
     private static final boolean GETCONTEXT = Boolean.parseBoolean(System.getProperty("fml.LogContext", "false"));
 
     private final IEventListener handler;
@@ -47,15 +49,21 @@ public class ASMEventHandler implements IEventListener
         {
             ThreadContext.put("mod", "");
         }
-        if (handler != null)
+        try
         {
-            if (!event.isCancelable() || !event.isCanceled() || subInfo.receiveCanceled())
+            if (handler != null)
             {
-                handler.invoke(event);
+                if (!event.isCancelable() || !event.isCanceled() || subInfo.receiveCanceled())
+                {
+                    handler.invoke(event);
+                }
             }
         }
-        if (GETCONTEXT)
-            ThreadContext.remove("mod");
+        finally
+        {
+            if (GETCONTEXT)
+                ThreadContext.remove("mod");
+        }
     }
 
     public EventPriority getPriority()
