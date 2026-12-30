@@ -183,7 +183,7 @@ public class ChestGenHooks
         while(itr.hasNext())
         {
             WeightedRandomChestContent cont = itr.next();
-            if (item.isItemEqual(cont.theItemId) || (item.getItemDamage() == OreDictionary.WILDCARD_VALUE && item.getItem() == cont.theItemId.getItem()))
+            if (cont.theItemId != null && (item.isItemEqual(cont.theItemId) || (item.getItemDamage() == OreDictionary.WILDCARD_VALUE && item.getItem() == cont.theItemId.getItem())))
             {
                 itr.remove();
             }
@@ -224,7 +224,7 @@ public class ChestGenHooks
      */
     public int getCount(Random rand)
     {
-        return countMin < countMax ? countMin + rand.nextInt(countMax - countMin) : countMin;
+        return countMin < countMax ? countMin + rand.nextInt(countMax - countMin + 1) : countMin;
     }
 
     /**
@@ -238,6 +238,10 @@ public class ChestGenHooks
     {
         WeightedRandomChestContent[] items = getItems(rand);
         WeightedRandomChestContent item = (WeightedRandomChestContent)WeightedRandom.getRandomItem(rand, items);
+        if (item == null)
+        {
+            return null;
+        }
         ItemStack[] stacks = ChestGenHooks.generateStacks(rand, item.theItemId, item.theMinimumChanceToGenerateItem, item.theMaximumChanceToGenerateItem);
         return (stacks.length > 0 ? stacks[0] : null);
     }

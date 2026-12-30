@@ -63,11 +63,11 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
         if (path.length() == 0)
         {
             File metadata = new File(modDir, "mcmod.info");
+            FileInputStream fis = null;
             try
             {
-                FileInputStream fis = new FileInputStream(metadata);
+                fis = new FileInputStream(metadata);
                 mc = MetadataCollection.from(fis,modDir.getName());
-                fis.close();
                 FMLLog.fine("Found an mcmod.info file in directory %s", modDir.getName());
             }
             catch (Exception e)
@@ -75,9 +75,28 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
                 mc = MetadataCollection.from(null,"");
                 FMLLog.fine("No mcmod.info file found in directory %s", modDir.getName());
             }
+            finally
+            {
+                if (fis != null)
+                {
+                    try
+                    {
+                        fis.close();
+                    }
+                    catch (Exception e)
+                    {
+                        // ignored
+                    }
+                }
+            }
         }
 
         File[] content = modDir.listFiles(new ClassFilter());
+        if (content == null)
+        {
+            FMLLog.log(Level.WARN, "Unable to list directory contents of %s - it will be ignored", modDir.getPath());
+            return;
+        }
 
         // Always sort our content
         Arrays.sort(content);
@@ -94,11 +113,11 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
             if (match.matches())
             {
                 ASMModParser modParser = null;
+                FileInputStream fis = null;
                 try
                 {
-                    FileInputStream fis = new FileInputStream(file);
+                    fis = new FileInputStream(file);
                     modParser = new ASMModParser(fis);
-                    fis.close();
                     candidate.addClassEntry(path+file.getName());
                 }
                 catch (LoaderException e)
@@ -109,6 +128,20 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
                 catch (Exception e)
                 {
                     Throwables.propagate(e);
+                }
+                finally
+                {
+                    if (fis != null)
+                    {
+                        try
+                        {
+                            fis.close();
+                        }
+                        catch (Exception e)
+                        {
+                            // ignored
+                        }
+                    }
                 }
 
                 modParser.validate();

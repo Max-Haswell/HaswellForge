@@ -125,8 +125,40 @@ VersionChecker) этим изменением не затронута.
   несущая конструкция проверки зависимостей; менять без полного аудита
   потребителей рискованно, оставлено как есть.
 
-## Версия (v5)
+## Пятый аудит (E1–E12, v6)
 
-Релиз v5: внутренняя версия `ForgeVersion = 5.0.0.0`, тег и файлы — `v5`
-(`Haswell-Forge-v5.jar`, `Haswell-Forge-v5-client.jar`, drop-in копия для
+| ID | Находка | Где | Риск | Решение |
+|---|---|---|---|---|
+| E1 | Нарушение контракта `equals`/`hashCode`: `equals` игнорирует количество, а `hashCode` его учитывал — равные стеки не находились в HashMap/HashSet | `FluidStack.hashCode` | Тихие потери в хеш-коллекциях жидкостей | Убрать `amount` из `hashCode` |
+| E2 | `ChestGenHooks.getCount`: максимум был исключительным (off-by-one против контракта и ванильных эквивалентов — лута меньше ваниллы); `getOneItem` падал NPE при пустом пуле вопреки контракту «или null»; `removeItem` не защищён от null-записи | `ChestGenHooks` | Недополучение лута; NPE в публичном API | Включительный максимум (`+1`); null-check в `getOneItem`; guard в `removeItem` |
+| E3 | `ReflectionHelper`: `UnableToFindFieldException` оборачивался в `UnableToAccessFieldException` (специфичные catch в `ObfuscationReflectionHelper` были мертвы); поиск поля/метода не шёл по суперклассам; исключения без сообщений | `ReflectionHelper` | Моды не могли отличить «нет поля» от «нет доступа»; падения на полях суперклассов | Пробрасывать `UnableToFindFieldException` как есть; поиск по иерархии; сообщения в исключениях |
+| E4 | `MetadataCollection`: null-элементы `modList` -> NPE в `parseModMetadataList`; `getMetadataForId` с `extraData == null` -> NPE (Loader передаёт null для MCP) | `MetadataCollection` | Падение на битом mcmod.info | Пропуск null-записей; null-guard `extraData` |
+| E5 | `LoadController`: при исключении из обработчика мода `activeContainer` и ThreadContext «mod» не сбрасывались | `LoadController.sendEventToModContainer` | Устаревший активный мод после падения обработчика | Сброс в `finally` |
+| E6 | Handshake-состояния делали слепые касты входящих сообщений: неожиданный тип (в т.ч. HandshakeReset посреди рукопожатия) -> ClassCastException и обрыв | `FMLHandshakeClientState`, `FMLHandshakeServerState` | Обрыв соединения мусором вместо понятного reject | `instanceof`-guard'ы: reset -> `revertToFrozen`+HELLO, прочее -> `rejectHandshake`+ERROR |
+| E7 | Проверка дублей каналов всегда была false: `channels.containsKey(name)` на `EnumMap<Side,...>` с ключом-строкой | `NetworkRegistry.newChannel` (обе перегрузки) | Повторная регистрация канала молча перезаписывала существующий | Проверять пер-сторонние карты; разные сообщения для дублей и зарезервированных имён |
+| E8 | `IMCMessage.getMessageType()` и `is*Message()` падали NPE при null-значении | `FMLInterModComms` | Падение получателя IMC на пустом сообщении | Null-safe через `instanceof`, `getMessageType` -> null |
+| E9 | `DirectoryDiscoverer`: `listFiles()` == null -> NPE в сортировке; потоки mcmod.info и классов не закрывались при ошибках | `DirectoryDiscoverer` | Падение обнаружения модов; утечки файловых дескрипторов | Null-guard с предупреждением; закрытие в `finally` |
+| E10 | `AdvancedModelLoader`: суффикс чувствителен к регистру (`MODEL.OBJ` не находился); повторная регистрация обработчика молча затирала предыдущий | `AdvancedModelLoader` | «Неподдерживаемый» формат на валидных файлах | Нормализация суффикса к нижнему регистру (Locale.ENGLISH) при регистрации и поиске; предупреждение при замене |
+| E11 | `ProxyInjector`: в лог об ошибке первым аргументом попадала карта аннотации вместо класса; `getAnnotationsFor` мог вернуть null -> NPE | `ProxyInjector` | Вводящее в заблуждение сообщение; падение инжекции прокси | Правильные аргументы лога; null-guard набора целей |
+| E12 | `waitForPlayClient`: InterruptedException глотался без восстановления флага прерывания | `FMLClientHandler` | Потеря сигнала прерывания у вызывающих | `Thread.currentThread().interrupt()` в catch |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLCommonHandler.raiseException`/`callForgeMethod` — разыменований
+  активного контейнера нет, поведение корректно.
+* `NetworkDispatcher`/`FMLHandshakeCodec` — дискриминаторы и маршрутизация
+  в порядке; хрупкими были только касты в состояниях (E6).
+* `ASMDataTable.getAnnotationsFor` кэширует разобранные данные при первом
+  обращении — в штатном потоке загрузки все данные уже на месте к этому
+  моменту; инвалидация не требуется.
+* `JarDiscoverer` — внешнее перехватывание с логом «will be ignored» плюс
+  закрытие jar в `finally` делают обработку повреждённых jar устойчивой.
+* `ProxyInjector` — проверка `target == null` после `getDeclaredField`
+  недостижима, но общий catch оборачивает в `LoaderException` с причиной —
+  приемлемо.
+
+## Версия (v6)
+
+Релиз v6: внутренняя версия `ForgeVersion = 6.0.0.0`, тег и файлы — `v6`
+(`Haswell-Forge-v6.jar`, `Haswell-Forge-v6-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

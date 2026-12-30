@@ -884,6 +884,7 @@ public class FMLClientHandler implements IFMLSidedHandler
             gotIt = playClientBlock.await(5,TimeUnit.SECONDS);
         } catch (InterruptedException e)
         {
+            Thread.currentThread().interrupt();
         }
         if (!gotIt)
         {

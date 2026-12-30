@@ -208,11 +208,17 @@ public class LoadController
         activeContainer = mc;
         stateEvent.applyModContainer(activeContainer());
         ThreadContext.put("mod", modId);
-        FMLLog.log(modId, Level.TRACE, "Sending event %s to mod %s", stateEvent.getEventType(), modId);
-        eventChannels.get(modId).post(stateEvent);
-        FMLLog.log(modId, Level.TRACE, "Sent event %s to mod %s", stateEvent.getEventType(), modId);
-        ThreadContext.remove("mod");
-        activeContainer = null;
+        try
+        {
+            FMLLog.log(modId, Level.TRACE, "Sending event %s to mod %s", stateEvent.getEventType(), modId);
+            eventChannels.get(modId).post(stateEvent);
+            FMLLog.log(modId, Level.TRACE, "Sent event %s to mod %s", stateEvent.getEventType(), modId);
+        }
+        finally
+        {
+            ThreadContext.remove("mod");
+            activeContainer = null;
+        }
         if (stateEvent instanceof FMLStateEvent)
         {
             if (!errors.containsKey(modId))

@@ -30,7 +30,7 @@ MANIFEST = (
     "Manifest-Version: 1.0\r\n"
     "Main-Class: net.minecraft.launchwrapper.Launch\r\n"
     "TweakClass: cpw.mods.fml.common.launcher.FMLTweaker\r\n"
-    "Haswell-Forge-Client: 1.7.10 (internal version 5.0.0.0)\r\n"
+    "Haswell-Forge-Client: 1.7.10 (internal version 6.0.0.0)\r\n"
     "\r\n"
 )
 

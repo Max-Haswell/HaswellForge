@@ -140,9 +140,13 @@ public enum NetworkRegistry
      */
     public EnumMap<Side,FMLEmbeddedChannel> newChannel(String name, ChannelHandler... handlers)
     {
-        if (channels.containsKey(name) || name.startsWith("MC|") || name.startsWith("\u0001") || name.startsWith("FML"))
+        if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name))
         {
-            throw new RuntimeException("That channel is already registered");
+            throw new RuntimeException("Channel " + name + " is already registered");
+        }
+        if (name.startsWith("MC|") || name.startsWith("\u0001") || name.startsWith("FML"))
+        {
+            throw new RuntimeException("Channel name " + name + " is reserved");
         }
         EnumMap<Side,FMLEmbeddedChannel> result = Maps.newEnumMap(Side.class);
 
@@ -186,9 +190,13 @@ public enum NetworkRegistry
      */
     public EnumMap<Side,FMLEmbeddedChannel> newChannel(ModContainer container, String name, ChannelHandler... handlers)
     {
-        if (channels.containsKey(name) || name.startsWith("MC|") || name.startsWith("\u0001") || (name.startsWith("FML") && !("FML".equals(container.getModId()))))
+        if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name))
         {
-            throw new RuntimeException("That channel is already registered");
+            throw new RuntimeException("Channel " + name + " is already registered");
+        }
+        if (name.startsWith("MC|") || name.startsWith("\u0001") || (name.startsWith("FML") && !("FML".equals(container.getModId()))))
+        {
+            throw new RuntimeException("Channel name " + name + " is reserved");
         }
         EnumMap<Side,FMLEmbeddedChannel> result = Maps.newEnumMap(Side.class);
 

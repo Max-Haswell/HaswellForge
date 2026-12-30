@@ -125,22 +125,22 @@ public class FMLInterModComms {
 
         public Class<?> getMessageType()
         {
-            return value.getClass();
+            return value == null ? null : value.getClass();
         }
 
         public boolean isStringMessage()
         {
-            return String.class.isAssignableFrom(getMessageType());
+            return value instanceof String;
         }
 
         public boolean isItemStackMessage()
         {
-            return ItemStack.class.isAssignableFrom(getMessageType());
+            return value instanceof ItemStack;
         }
 
         public boolean isNBTMessage()
         {
-            return NBTTagCompound.class.isAssignableFrom(getMessageType());
+            return value instanceof NBTTagCompound;
         }
     }
 

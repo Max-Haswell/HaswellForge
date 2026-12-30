@@ -36,6 +36,13 @@ enum FMLHandshakeServerState implements IHandshakeState<FMLHandshakeServerState>
                 return this;
             }
 
+            if (!(msg instanceof FMLHandshakeMessage.ModList))
+            {
+                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
+                FMLLog.warning("Server received unexpected handshake message %s in HELLO state", msg);
+                dispatcher.rejectHandshake("Unexpected handshake message in HELLO state");
+                return ERROR;
+            }
             FMLHandshakeMessage.ModList client = (FMLHandshakeMessage.ModList)msg;
             FMLLog.info("Client attempting to join with %d mods : %s", client.modListSize(), client.modListAsString());
             String result = FMLNetworkHandler.checkModList(client, Side.CLIENT);

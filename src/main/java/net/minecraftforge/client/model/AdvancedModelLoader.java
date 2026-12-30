@@ -2,6 +2,7 @@ package net.minecraftforge.client.model;
 // TODO: Move this package to net.minecraftforge.model in 1.8
 
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Map;
 
 import net.minecraft.util.ResourceLocation;
@@ -34,7 +35,12 @@ public class AdvancedModelLoader {
     {
         for (String suffix : modelHandler.getSuffixes())
         {
-            instances.put(suffix, modelHandler);
+            String key = suffix.toLowerCase(Locale.ENGLISH);
+            IModelCustomLoader previous = instances.put(key, modelHandler);
+            if (previous != null && previous != modelHandler)
+            {
+                FMLLog.warning("Model handler %s overrides previously registered handler %s for suffix '%s'", modelHandler.getClass().getName(), previous.getClass().getName(), suffix);
+            }
         }
     }
 
@@ -55,7 +61,7 @@ public class AdvancedModelLoader {
             throw new IllegalArgumentException("The resource name is not valid");
         }
         String suffix = name.substring(i+1);
-        IModelCustomLoader loader = instances.get(suffix);
+        IModelCustomLoader loader = instances.get(suffix.toLowerCase(Locale.ENGLISH));
         if (loader == null)
         {
             FMLLog.severe("The resource name %s is not supported", resource);

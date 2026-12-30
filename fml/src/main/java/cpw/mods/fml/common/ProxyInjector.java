@@ -14,10 +14,12 @@ package cpw.mods.fml.common;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Collections;
 import java.util.Set;
 import org.apache.logging.log4j.Level;
 
 import com.google.common.base.Strings;
+import com.google.common.collect.SetMultimap;
 
 import cpw.mods.fml.common.discovery.ASMDataTable;
 import cpw.mods.fml.common.discovery.ASMDataTable.ASMData;
@@ -32,7 +34,8 @@ public class ProxyInjector
     public static void inject(ModContainer mod, ASMDataTable data, Side side, ILanguageAdapter languageAdapter)
     {
         FMLLog.fine("Attempting to inject @SidedProxy classes into %s", mod.getModId());
-        Set<ASMData> targets = data.getAnnotationsFor(mod).get(SidedProxy.class.getName());
+        SetMultimap<String, ASMData> annotationData = data.getAnnotationsFor(mod);
+        Set<ASMData> targets = annotationData == null ? Collections.<ASMData>emptySet() : annotationData.get(SidedProxy.class.getName());
         ClassLoader mcl = Loader.instance().getModClassLoader();
 
         for (ASMData targ : targets)
@@ -72,7 +75,7 @@ public class ProxyInjector
             }
             catch (Exception e)
             {
-                FMLLog.log(Level.ERROR, e, "An error occured trying to load a proxy into %s.%s", targ.getAnnotationInfo(), targ.getClassName(), targ.getObjectName());
+                FMLLog.log(Level.ERROR, e, "An error occured trying to load a proxy into %s.%s", targ.getClassName(), targ.getObjectName());
                 throw new LoaderException(e);
             }
         }

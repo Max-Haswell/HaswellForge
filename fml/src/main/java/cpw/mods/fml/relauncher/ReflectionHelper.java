@@ -14,6 +14,7 @@ package cpw.mods.fml.relauncher;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 /**
  * Some reflection helper code.
  *
@@ -30,7 +31,7 @@ public class ReflectionHelper
 
         public UnableToFindMethodException(String[] methodNames, Exception failed)
         {
-            super(failed);
+            super("Unable to find method " + Arrays.toString(methodNames), failed);
             this.methodNames = methodNames;
         }
 
@@ -44,7 +45,7 @@ public class ReflectionHelper
 
         public UnableToFindClassException(String[] classNames, Exception err)
         {
-            super(err);
+            super("Unable to find class " + Arrays.toString(classNames), err);
             this.classNames = classNames;
         }
 
@@ -58,7 +59,7 @@ public class ReflectionHelper
 
         public UnableToAccessFieldException(String[] fieldNames, Exception e)
         {
-            super(e);
+            super("Unable to access field " + Arrays.toString(fieldNames), e);
             this.fieldNameList = fieldNames;
         }
     }
@@ -70,7 +71,7 @@ public class ReflectionHelper
         private String[] fieldNameList;
         public UnableToFindFieldException(String[] fieldNameList, Exception e)
         {
-            super(e);
+            super("Unable to find field " + Arrays.toString(fieldNameList), e);
             this.fieldNameList = fieldNameList;
         }
     }
@@ -78,17 +79,20 @@ public class ReflectionHelper
     public static Field findField(Class<?> clazz, String... fieldNames)
     {
         Exception failed = null;
-        for (String fieldName : fieldNames)
+        for (Class<?> searchClass = clazz; searchClass != null; searchClass = searchClass.getSuperclass())
         {
-            try
+            for (String fieldName : fieldNames)
             {
-                Field f = clazz.getDeclaredField(fieldName);
-                f.setAccessible(true);
-                return f;
-            }
-            catch (Exception e)
-            {
-                failed = e;
+                try
+                {
+                    Field f = searchClass.getDeclaredField(fieldName);
+                    f.setAccessible(true);
+                    return f;
+                }
+                catch (Exception e)
+                {
+                    failed = e;
+                }
             }
         }
         throw new UnableToFindFieldException(fieldNames, failed);
@@ -116,6 +120,10 @@ public class ReflectionHelper
         {
             return (T) findField(classToAccess, fieldNames).get(instance);
         }
+        catch (UnableToFindFieldException e)
+        {
+            throw e;
+        }
         catch (Exception e)
         {
             throw new UnableToAccessFieldException(fieldNames, e);
@@ -141,6 +149,10 @@ public class ReflectionHelper
         try
         {
             findField(classToAccess, fieldNames).set(instance, value);
+        }
+        catch (UnableToFindFieldException e)
+        {
+            throw e;
         }
         catch (Exception e)
         {
@@ -171,17 +183,20 @@ public class ReflectionHelper
     public static <E> Method findMethod(Class<? super E> clazz, E instance, String[] methodNames, Class<?>... methodTypes)
     {
         Exception failed = null;
-        for (String methodName : methodNames)
+        for (Class<?> searchClass = clazz; searchClass != null; searchClass = searchClass.getSuperclass())
         {
-            try
+            for (String methodName : methodNames)
             {
-                Method m = clazz.getDeclaredMethod(methodName, methodTypes);
-                m.setAccessible(true);
-                return m;
-            }
-            catch (Exception e)
-            {
-                failed = e;
+                try
+                {
+                    Method m = searchClass.getDeclaredMethod(methodName, methodTypes);
+                    m.setAccessible(true);
+                    return m;
+                }
+                catch (Exception e)
+                {
+                    failed = e;
+                }
             }
         }
         throw new UnableToFindMethodException(methodNames, failed);

@@ -51,6 +51,13 @@ enum FMLHandshakeClientState implements IHandshakeState<FMLHandshakeClientState>
                 return DONE;
             }
 
+            if (!(msg instanceof FMLHandshakeMessage.ServerHello))
+            {
+                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
+                FMLLog.warning("Client received unexpected handshake message %s in HELLO state", msg);
+                dispatcher.rejectHandshake("Unexpected handshake message in HELLO state");
+                return ERROR;
+            }
             ServerHello serverHelloPacket = (FMLHandshakeMessage.ServerHello)msg;
             FMLLog.info("Server protocol version %x", serverHelloPacket.protocolVersion());
             if (serverHelloPacket.protocolVersion() > 1)
@@ -70,6 +77,18 @@ enum FMLHandshakeClientState implements IHandshakeState<FMLHandshakeClientState>
         @Override
         public FMLHandshakeClientState accept(ChannelHandlerContext ctx, FMLHandshakeMessage msg)
         {
+            if (msg instanceof FMLHandshakeMessage.HandshakeReset)
+            {
+                GameData.revertToFrozen();
+                return HELLO;
+            }
+            if (!(msg instanceof FMLHandshakeMessage.ModList))
+            {
+                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
+                FMLLog.warning("Client received unexpected handshake message %s in WAITINGSERVERDATA state", msg);
+                dispatcher.rejectHandshake("Unexpected handshake message in WAITINGSERVERDATA state");
+                return ERROR;
+            }
             String result = FMLNetworkHandler.checkModList((FMLHandshakeMessage.ModList) msg, Side.SERVER);
             if (result != null)
             {
@@ -93,6 +112,18 @@ enum FMLHandshakeClientState implements IHandshakeState<FMLHandshakeClientState>
         @Override
         public FMLHandshakeClientState accept(ChannelHandlerContext ctx, FMLHandshakeMessage msg)
         {
+            if (msg instanceof FMLHandshakeMessage.HandshakeReset)
+            {
+                GameData.revertToFrozen();
+                return HELLO;
+            }
+            if (!(msg instanceof FMLHandshakeMessage.ModIdData))
+            {
+                NetworkDispatcher dispatcher = ctx.channel().attr(NetworkDispatcher.FML_DISPATCHER).get();
+                FMLLog.warning("Client received unexpected handshake message %s in WAITINGSERVERCOMPLETE state", msg);
+                dispatcher.rejectHandshake("Unexpected handshake message in WAITINGSERVERCOMPLETE state");
+                return ERROR;
+            }
             FMLHandshakeMessage.ModIdData modIds = (FMLHandshakeMessage.ModIdData)msg;
             List<String> locallyMissing = GameData.injectWorldIDMap(modIds.dataList(), modIds.blockSubstitutions(), modIds.itemSubstitutions(), false, false);
             if (!locallyMissing.isEmpty())
