@@ -15,7 +15,7 @@
 | P1 | Мёртвый репозиторий `oss.sonatype.org/snapshots`, plaintext `files.minecraftforge.net/maven`, незакреплённый `ForgeGradle:1.2-SNAPSHOT` | `https://maven.minecraftforge.net/releases/` + `ForgeGradle:1.2.3` во всех трёх `build.gradle`; ссылка на лицензию LGPL переведена на HTTPS. |
 | P2 | Отсутствовали CI и проверки регрессий | `scripts/validate-repo.py` (JSON, XML, патчи, баланс разделителей Java, запрет уязвимых версий/HTTP/OSSRH, проверка версий `1.0.0.0`/`v1`) + `.github/workflows/validate.yml`. |
 | Совместимость Log4j 2.3.1 | Декомпилированный Minecraft 1.7.10 (`TwitchStream`) ссылался на удалённые `core.helpers.Integers`/`Strings` | Добавлены shim-классы `org.apache.logging.log4j.core.helpers.{Integers,Strings}` в `src/main/java`. |
-| Релиз | — | Внутренняя версия `ForgeVersion = 1.0.0.0`, название и файл релиза — `v1` (`v1.jar`, universal build). Сборка автоматизирована в `.github/workflows/release.yml` (JDK 8, ForgeGradle 1.2.3, прогрев кэша `scripts/prime-fg-cache.py` для современных зеркал Mojang). |
+| Релиз | — | Внутренняя версия `ForgeVersion = 1.0.0.0`, название и файл релиза — `v1` (`Haswell-Forge-v1.jar`, universal build; также публикуется готовый клиентский `Haswell-Forge-v1-client.jar` = чистый клиент 1.7.10 + содержимое universal, собирается `scripts/make-client-jar.py`). Сборка автоматизирована в `.github/workflows/release.yml` (JDK 8, ForgeGradle 1.2.3, прогрев кэша `scripts/prime-fg-cache.py` для современных зеркал Mojang). |
 
 ## Остальные находки и ограничения
 

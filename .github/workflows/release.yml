@@ -38,7 +38,12 @@ jobs:
         run: |
           mkdir -p dist
           REPO_NAME="${GITHUB_REPOSITORY##*/}"
-          cp build/distributions/forge-v1-universal.jar "dist/${REPO_NAME}-${GITHUB_REF_NAME}.jar"
+          UNIVERSAL_JAR="build/distributions/forge-v1-universal.jar"
+          cp "${UNIVERSAL_JAR}" "dist/${REPO_NAME}-${GITHUB_REF_NAME}.jar"
+          CLIENT_JAR="$(find "${GRADLE_USER_HOME}/caches/minecraft" -name 'minecraft-1.7.10.jar' | head -n 1)"
+          echo "Clean client jar: ${CLIENT_JAR}"
+          test -n "${CLIENT_JAR}"
+          python3 scripts/make-client-jar.py "${CLIENT_JAR}" "${UNIVERSAL_JAR}" "dist/${REPO_NAME}-${GITHUB_REF_NAME}-client.jar"
           ls -lh dist
 
       - name: Publish GitHub release
