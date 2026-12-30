@@ -32,7 +32,9 @@ jobs:
         run: python3 scripts/validate-repo.py
 
       - name: Prime ForgeGradle legacy cache
-        run: python3 scripts/prime-fg-cache.py
+        run: |
+          set -o pipefail
+          python3 scripts/prime-fg-cache.py 2>&1 | tee prime-cache.log
 
       - name: Build Forge release package
         run: |
@@ -48,7 +50,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, subprocess
-          log = open('build-release.log', errors='replace').read()[-20000:] if os.path.exists('build-release.log') else 'Build log unavailable'
+          logs = [open(f, errors='replace').read() for f in ('prime-cache.log', 'build-release.log') if os.path.exists(f)]
+          log = ('\n'.join(logs))[-20000:] or 'Build log unavailable'
           lines = [l.strip() for l in log.splitlines() if l.strip()]
           keys = ('what went wrong', 'could not', 'failure', 'exception',
                   'error', '404', '403', 'timeout', 'execution failed', 'unable')

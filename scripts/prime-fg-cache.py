@@ -21,7 +21,8 @@ MCP_VERSIONS = "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/versi
 
 
 def fetch(url):
-    with urllib.request.urlopen(url, timeout=60) as resp:
+    req = urllib.request.Request(url, headers={"User-Agent": "Haswell-Forge-CI/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
         return resp.read()
 
 
