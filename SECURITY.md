@@ -13,14 +13,16 @@
 | S3 | Только SHA-1 в `CertificateHelper` | Добавлены `getSha256Fingerprint(Certificate)` и `getSha256Fingerprint(ByteBuffer)`; старые `getFingerprint` помечены `@Deprecated` и сохранены для совместимости. |
 | S4 | Автодополнение схемы чат-ссылок через `http://` | По умолчанию `https://` (`ForgeHooks.java`); явные `http://` ссылки не меняются. |
 | P1 | Мёртвый репозиторий `oss.sonatype.org/snapshots`, plaintext `files.minecraftforge.net/maven`, незакреплённый `ForgeGradle:1.2-SNAPSHOT` | `https://maven.minecraftforge.net/releases/` + `ForgeGradle:1.2.3` во всех трёх `build.gradle`; ссылка на лицензию LGPL переведена на HTTPS. |
-| P2 | Отсутствовали CI и проверки регрессий | `scripts/validate-repo.py` (JSON, XML, патчи, баланс разделителей Java, запрет уязвимых версий/HTTP/OSSRH) + `.github/workflows/validate.yml`. |
+| P2 | Отсутствовали CI и проверки регрессий | `scripts/validate-repo.py` (JSON, XML, патчи, баланс разделителей Java, запрет уязвимых версий/HTTP/OSSRH, проверка версий `1.0.0.0`/`v1`) + `.github/workflows/validate.yml`. |
+| Совместимость Log4j 2.3.1 | Декомпилированный Minecraft 1.7.10 (`TwitchStream`) ссылался на удалённые `core.helpers.Integers`/`Strings` | Добавлены shim-классы `org.apache.logging.log4j.core.helpers.{Integers,Strings}` в `src/main/java`. |
+| Релиз | — | Внутренняя версия `ForgeVersion = 1.0.0.0`, название и файл релиза — `v1` (`v1.jar`, universal build). Сборка автоматизирована в `.github/workflows/release.yml` (JDK 8, ForgeGradle 1.2.3, прогрев кэша `scripts/prime-fg-cache.py` для современных зеркал Mojang). |
 
 ## Остальные находки и ограничения
 
 * **SHA-1 в `FMLSanityChecker` (S3, частично).** В коде захардкожены SHA-1-отпечатки сертификатов FML/Forge/Minecraft, а сторонние списки подписей модов используют SHA-1. Переход проверки на SHA-256 требует наличия соответствующих SHA-256-отпечатков этих сертификатов; добавление нового SHA-256 API позволяет мигрировать без сломы текущих установок, но сами константы пока не заменены.
 * **Устаревшие рантайм-зависимости (S5).** `netty-all:4.0.10.Final`, `guava:15.0`, `commons-compress:1.8.1`, `httpclient:4.3.3`, `gson:2.2.4`, `authlib:1.5.21` не менялись вслепую: обновление может сломать совместимость с Minecraft 1.7.10, Java 6 и Mojang authlib, а провести загрузку/тесты в текущей среде невозможно (нет JDK). Рекомендуется аудит и обновление на стенде с JDK 8 и полным набором тестов; `authlib` привязан к версии игры и не подлежит произвольной замене.
 * **Конкурентность и технический долг (P2).** 20 блоков `synchronized` на ~64,5 тыс. строк, 83 `@Deprecated`, 29 `TODO/FIXME`; правки в `Loader`, `GameData`, `FMLClientHandler` требуют компиляции и нагрузочного тестирования, поэтому не выполнялись вслепую.
-* **Сборка.** Для полной сборки нужны JDK 8 и доступ к ForgeGradle 1.2.3 / MCP 9.05 / сервисам Minecraft; в песочнице JDK отсутствует. Локальная проверка: `python3 scripts/validate-repo.py`.
+* **Сборка.** Полная сборка выполняется в GitHub Actions на JDK 8: `scripts/prime-fg-cache.py` подставляет актуальные Mojang-зеркала для мёртвых S3-URL ForgeGradle 1.2.3, а `afterEvaluate` в `build.gradle` перенаправляет задачу `updateJson` на текущий launcher manifest. В локальной песочнице JDK нет, поэтому локально доступна проверка `python3 scripts/validate-repo.py`.
 
 ## Рекомендация при эксплуатации
 
