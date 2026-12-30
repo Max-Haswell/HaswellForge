@@ -37,16 +37,18 @@ jobs:
       - name: Prepare release assets
         run: |
           mkdir -p dist
-          cp build/distributions/forge-v1-universal.jar dist/${GITHUB_REF_NAME}.jar
+          REPO_NAME="${GITHUB_REPOSITORY##*/}"
+          cp build/distributions/forge-v1-universal.jar "dist/${REPO_NAME}-${GITHUB_REF_NAME}.jar"
           ls -lh dist
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" --title "$TAG" --generate-notes dist/*
+            gh release create "$TAG" --title "${REPO_NAME} - ${TAG}" --generate-notes dist/*
           fi
