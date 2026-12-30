@@ -1,6 +1,4 @@
-<p align="center">
-  <a href="logo.png"><img src="logo.png" alt="HaswellForge" width="760"></a>
-</p>
+[![HaswellForge](logo.png)](logo.png)
 
 <h1 align="center">Haswell-Forge</h1>
 
