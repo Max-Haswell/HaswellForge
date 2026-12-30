@@ -53,9 +53,10 @@ jobs:
           logs = [open(f, errors='replace').read() for f in ('prime-cache.log', 'build-release.log') if os.path.exists(f)]
           log = ('\n'.join(logs))[-20000:] or 'Build log unavailable'
           lines = [l.strip() for l in log.splitlines() if l.strip()]
-          keys = ('what went wrong', 'could not', 'failure', 'exception',
-                  'error', '404', '403', 'timeout', 'execution failed', 'unable')
-          picked = [l for l in lines if any(k in l.lower() for k in keys)][-8:]
+          keys = ('error:', 'cannot find symbol', 'symbol:', 'location:',
+                  'what went wrong', 'could not', 'failure', 'exception',
+                  '404', '403', 'timeout', 'execution failed', 'unable')
+          picked = [l for l in lines if any(k in l.lower() for k in keys)][:40]
           if not picked:
               picked = lines[-8:]
           for i, line in enumerate(picked):
@@ -64,8 +65,9 @@ jobs:
                   '-f', 'state=failure', '-f', 'context=release-diag-%d' % i,
                   '-f', 'description=' + line[:140]])
               if code != 0:
-                  body = 'Release build diagnostics (run %s):\n\n```\n%s\n```' % (
-                      os.environ.get('GITHUB_RUN_ID', ''), log[-6000:])
+                  body = 'Release build diagnostics (run %s):\n\n```\n%s\n```\n\nFirst lines:\n```\n%s\n```' % (
+                      os.environ.get('GITHUB_RUN_ID', ''), '\n'.join(picked)[-6000:],
+                      '\n'.join(lines[:30]))
                   subprocess.call([
                       'gh', 'api', '-X', 'POST', 'repos/' + os.environ['GH_REPO'] + '/issues',
                       '-f', 'title=Release build diagnostics',
