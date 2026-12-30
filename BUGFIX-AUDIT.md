@@ -324,8 +324,32 @@ VersionChecker) этим изменением не затронута.
 * `DirectoryDiscoverer` уже закрывал `FileInputStream` в `finally` — новое закрытие в `ASMModParser` (M2) даёт безвредное двойное закрытие.
 * `Event`/`FMLRemappingAdapter` прочитаны в этом проходе, правок не потребовали.
 
-## Версия (v15)
+## Тринадцатый аудит (v16): N1–N10
 
-Релиз v15: внутренняя версия `ForgeVersion = 15.0.0.0`, тег и файлы — `v15`
-(`HaswellForge-v15.jar`, `HaswellForge-v15-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| N1 | Ошибки сохранения/загрузки extended entity properties логировались `severe` без исключения, стектрейс уходил голым `printStackTrace` в stderr | `Entity.java.patch` (`writeEntityToNBT`/`readEntityFromNBT`) | Дублирование в stderr вне единого формата лога FML, стектрейс без привязки к идентификатору свойства в логе | Один вызов `FMLLog.log(Level.ERROR, t, ...)` вместо пары severe+printStackTrace (строки патча заменены один-к-одному, `Level` записан полным именем — импорта в патче нет; заголовки ханков не изменились) |
+| N2 | Конструктор `Configuration`: при ошибке загрузки — `printStackTrace` и severe без исключения; результат `renameTo` игнорировался, при неудачном переименовании `load()` повторно читал тот же битый файл и падал снова. `getFloat` ловил `Exception` в `printStackTrace` | `Configuration` | Битый конфиг крашил старт после неудачного rename вместо продолжения с дефолтами; невалидный float спамил стектрейс в stderr на каждый вызов | `renameTo` проверяется: reload только после успешного переименования, иначе ERROR с исключением и работа с дефолтами; `getFloat` пишет WARN с именем свойства, значением и дефолтом (и парсит один раз вместо трёх) |
+| N3 | Остатки `printStackTrace` в runtime-путях: фолбэк генерации crash-report для extracted jar и дублирующий стектрейс после warning в парсере Techne-моделей | `CoreModManager`, `TechneModel` | Ошибки тонули в stderr без контекста FML-лога | Единые `FMLRelaunchLog`/`FMLLog` с исключением и контекстом (Techne: WARN со стеком вместо warning+print) |
+| N4 | Динамические `BiomeType` (создаются через `EnumHelper.addEnum` в `getType`): расширение делалось `copyOf(..., ordinal)` — слота для нового типа не появлялось; акцессоры проверяли `idx > length` вместо `>=`; `addBiome` молча терял запись для нового типа (слот null) | `BiomeManager` | Работа с модовым типом биома падала AIOOBE при `idx == length` или молча не работала | `copyOf(ordinal + 1)`; `>=` во всех акцессорах; `addBiome` расширяет массив и создаёт `TrackedList` для нового типа; `getType(null)` — понятный `IllegalArgumentException` |
+| N5 | `addVillageBiome` игнорировал параметр `canSpawn` и всегда добавлял биом в список спавна деревень; null-биом попадал в список | `BiomeManager` | Мод с `canSpawn=false` всё равно получал деревни в биоме; null-элемент в `villageSpawnBiomes` ломал генерацию деревень позже | `canSpawn=false` → `removeVillageBiome`; null-guard в add/remove |
+| N6 | Та же off-by-one в `Type.getType` (`copyOf(ordinal)` без слота) и прямые индексации `typeInfoList[ordinal]` без проверок; `isBiomeRegistered(int/BiomeGenBase)` без bounds/null-проверок; null-элементы типов в `listSubTags`/`containsType` роняли запросы | `BiomeDictionary` | Модовый `Type` биома → AIOOBE при `registerBiomeType`/`getBiomesForType`; `isBiomeRegistered(300)` → AIOOBE публичного API | `copyOf(ordinal + 1)` + расширение capacity в `registerBiomeType`; bounds/null-guard'ы в `getBiomesForType`, обоих `isBiomeRegistered`, `getTypesForBiome`, `areBiomesEquivalent`, `isBiomeOfType`, `checkRegistration`, `containsType`, `listSubTags`; `getType(null)` — `IllegalArgumentException` |
+| N7 | Цикл чтения записей в `setup` с пустым `catch (IOException)`: на битом потоке `getNextJarEntry` мог бесконечно выбрасывать и крутить петлю на старте без единого лога; LZMA- и JarOutputStream не закрывались | `ClassPatchManager.setup` | Зависание старта без диагностики на повреждённом `binpatches.pack`; утечка потоков при старте | Ошибка чтения логируется ERROR и прерывает цикл; потоки закрываются (LZMA после распаковки, `JarOutputStream` в finally, `JarInputStream` после чтения) |
+| N8 | `readPatch`: `patchLength` из данных без проверок — отрицательная длина давала `NegativeArraySizeException`, обрезанные данные — `EOFException` наружу из `setup` без контекста имени патча | `ClassPatchManager.readPatch` | Краш старта голым исключением вместо понятного пропуска битой записи | Длина < 0 → WARN с длиной и пропуск; EOF/parse-ошибки ловятся и пишутся WARN с именем записи, запись игнорируется |
+| N9 | `applyPatch`: при отсутствии байтов класса (`getClassBytes` вернул null) ветка checksum вызывала `hashBytes(null)` | `ClassPatchManager.applyPatch` | NPE прятал настоящую причину (нет класса / битый jar) | null нормализуется в пустой массив в начале цикла — дальше работает штатная checksum-диагностика с ожидаемым и фактическим значениями |
+| N10 | `Splitter.withKeyValueSeparator` бросал `IllegalArgumentException` на записях `fml.modStates` без `=` | `Loader.disableRequestedMods` | Опечатка в `-Dfml.modStates` крашила preinit голым исключением Guava | Парсинг обёрнут: при `IllegalArgumentException` — WARN с текстом свойства и пропуск системного списка (состояния из файла применяются как обычно) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLSecurityManager` — индексы classContext защищены проверками длины (AIOOBE невозможен); семантику разрешённых exit-вызовов без рантайм-проверок не меняли.
+* `AccessTransformer.main`/`MarkerTransformer.main`/`ServerLaunchWrapper` — `printStackTrace`/`System.exit` только в standalone CLI-тулах (принято ранее).
+* `SplashProgress` — `printStackTrace` ведёт в `RuntimeException`/диагностику загрузки (проверено в H).
+* `FMLHandshakeMessage` — разбор полей опирается на исключение буфера Netty, которое штатно закрывает канал через `exceptionCaught`; подтверждённого локального дефекта не найдено.
+* `BiomeManager.TrackedList` — `isModded` не отслеживает удаление через итераторы; внутренний трекинг, на поведение не влияет.
+* `VersionRange`/`Restriction` — в этом проходе подтверждающих дефектов не найдено (покрыты C-аудитами).
+
+## Версия (v16)
+
+Релиз v16: внутренняя версия `ForgeVersion = 16.0.0.0`, тег и файлы — `v16`
+(`HaswellForge-v16.jar`, `HaswellForge-v16-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

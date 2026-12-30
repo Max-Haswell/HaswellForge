@@ -114,12 +114,16 @@ public class Configuration
             {
                 File fileBak = new File(file.getAbsolutePath() + "_" + 
                         new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ENGLISH).format(new Date()) + ".errored");
-                FMLLog.severe("An exception occurred while loading config file %s. This file will be renamed to %s " +
-                		"and a new config file will be generated.", file.getName(), fileBak.getName());
-                e.printStackTrace();
-                
-                file.renameTo(fileBak);
-                load();
+                if (file.renameTo(fileBak))
+                {
+                    FMLLog.log(Level.ERROR, e, "An exception occurred while loading config file %s. This file will be renamed to %s " +
+                        "and a new config file will be generated.", file.getName(), fileBak.getName());
+                    load();
+                }
+                else
+                {
+                    FMLLog.log(Level.ERROR, e, "An exception occurred while loading config file %s. It could not be renamed to %s; continuing with default values.", file.getName(), fileBak.getName());
+                }
             }
         }
     }
@@ -1725,11 +1729,12 @@ public class Configuration
         prop.setMaxValue(maxValue);
         try
         {
-            return Float.parseFloat(prop.getString()) < minValue ? minValue : (Float.parseFloat(prop.getString()) > maxValue ? maxValue : Float.parseFloat(prop.getString()));
+            float value = Float.parseFloat(prop.getString());
+            return value < minValue ? minValue : (value > maxValue ? maxValue : value);
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.WARN, e, "Invalid float value '%s' for property %s.%s, using default %s", prop.getString(), category, name, defaultValue);
         }
         return defaultValue;
     }

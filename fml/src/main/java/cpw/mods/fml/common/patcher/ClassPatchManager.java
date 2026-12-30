@@ -80,6 +80,12 @@ public class ClassPatchManager {
             FMLRelaunchLog.fine("Runtime patching class %s (input size %d), found %d patch%s", mappedName, (inputData == null ? 0 : inputData.length), list.size(), list.size()!=1 ? "es" : "");
         for (ClassPatch patch: list)
         {
+            if (inputData == null)
+            {
+                // Missing class bytes: treat as empty so the checksum logic below
+                // reports a clean mismatch instead of an NPE on hashBytes(null).
+                inputData = new byte[0];
+            }
             if (!patch.targetClassName.equals(mappedName) && !patch.sourceClassName.equals(name))
             {
                 FMLRelaunchLog.warning("Binary patch found %s for wrong class %s", patch.targetClassName, mappedName);
@@ -158,11 +164,25 @@ public class ClassPatchManager {
                 FMLRelaunchLog.log(Level.ERROR, "The binary patch set is missing. Either you are in a development environment, or things are not going to work!");
                 return;
             }
-            LzmaInputStream binpatchesDecompressed = new LzmaInputStream(binpatchesCompressed);
-            ByteArrayOutputStream jarBytes = new ByteArrayOutputStream();
-            JarOutputStream jos = new JarOutputStream(jarBytes);
-            Pack200.newUnpacker().unpack(binpatchesDecompressed, jos);
-            jis = new JarInputStream(new ByteArrayInputStream(jarBytes.toByteArray()));
+            try
+            {
+                LzmaInputStream binpatchesDecompressed = new LzmaInputStream(binpatchesCompressed);
+                ByteArrayOutputStream jarBytes = new ByteArrayOutputStream();
+                JarOutputStream jos = new JarOutputStream(jarBytes);
+                try
+                {
+                    Pack200.newUnpacker().unpack(binpatchesDecompressed, jos);
+                }
+                finally
+                {
+                    try { jos.close(); } catch (IOException ignored) {}
+                }
+                jis = new JarInputStream(new ByteArrayInputStream(jarBytes.toByteArray()));
+            }
+            finally
+            {
+                try { binpatchesCompressed.close(); } catch (IOException ignored) {}
+            }
         }
         catch (Exception e)
         {
@@ -196,8 +216,17 @@ public class ClassPatchManager {
             }
             catch (IOException e)
             {
+                FMLRelaunchLog.log(Level.ERROR, e, "Error reading binary patch entries - the patch set may be incomplete");
+                break;
             }
         } while (true);
+        try
+        {
+            jis.close();
+        }
+        catch (IOException ignored)
+        {
+        }
         FMLRelaunchLog.fine("Read %d binary patches", patches.size());
         if (DEBUG)
             FMLRelaunchLog.fine("Patch list :\n\t%s", Joiner.on("\t\n").join(patches.asMap().entrySet()));
@@ -218,19 +247,38 @@ public class ClassPatchManager {
             FMLRelaunchLog.log(Level.WARN, e, "Unable to read binpatch file %s - ignoring", patchEntry.getName());
             return null;
         }
-        String name = input.readUTF();
-        String sourceClassName = input.readUTF();
-        String targetClassName = input.readUTF();
-        boolean exists = input.readBoolean();
-        int inputChecksum = 0;
-        if (exists)
+        try
         {
-            inputChecksum = input.readInt();
-        }
-        int patchLength = input.readInt();
-        byte[] patchBytes = new byte[patchLength];
-        input.readFully(patchBytes);
+            String name = input.readUTF();
+            String sourceClassName = input.readUTF();
+            String targetClassName = input.readUTF();
+            boolean exists = input.readBoolean();
+            int inputChecksum = 0;
+            if (exists)
+            {
+                inputChecksum = input.readInt();
+            }
+            int patchLength = input.readInt();
+            if (patchLength < 0)
+            {
+                FMLRelaunchLog.log(Level.WARN, "Ignoring binpatch file %s with invalid patch length %d", patchEntry.getName(), patchLength);
+                return null;
+            }
+            byte[] patchBytes = new byte[patchLength];
+            input.readFully(patchBytes);
 
-        return new ClassPatch(name, sourceClassName, targetClassName, exists, inputChecksum, patchBytes);
+            return new ClassPatch(name, sourceClassName, targetClassName, exists, inputChecksum, patchBytes);
+        }
+        catch (IOException e)
+        {
+            // EOFException on truncated patch data
+            FMLRelaunchLog.log(Level.WARN, e, "Unable to read binpatch file %s - ignoring", patchEntry.getName());
+            return null;
+        }
+        catch (RuntimeException e)
+        {
+            FMLRelaunchLog.log(Level.WARN, e, "Unable to parse binpatch file %s - ignoring", patchEntry.getName());
+            return null;
+        }
     }
 }

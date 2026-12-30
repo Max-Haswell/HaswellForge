@@ -281,8 +281,8 @@ public class CoreModManager {
                 System.out.println("#@!@# FML has crashed the game deliberately. Crash report saved to: #@!@# " + crashreportfile.getAbsolutePath());
             } catch (Exception e)
             {
-                e.printStackTrace();
-                // NOOP - hopefully
+                FMLRelaunchLog.log(Level.ERROR, e, "Failed to generate the extracted-jar crash report");
+                // continuing to throw the extracted-jar RuntimeException below
             }
             throw re;
         }

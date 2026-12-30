@@ -84,6 +84,15 @@ public class BiomeManager
     @SuppressWarnings("unchecked")
     public static void addVillageBiome(BiomeGenBase biome, boolean canSpawn)
     {
+        if (biome == null)
+        {
+            return;
+        }
+        if (!canSpawn)
+        {
+            removeVillageBiome(biome);
+            return;
+        }
         if (!MapGenVillage.villageSpawnBiomes.contains(biome))
         {
             ArrayList<BiomeGenBase> biomes = new ArrayList<BiomeGenBase>(MapGenVillage.villageSpawnBiomes);
@@ -95,6 +104,10 @@ public class BiomeManager
     @SuppressWarnings("unchecked")
     public static void removeVillageBiome(BiomeGenBase biome)
     {
+        if (biome == null)
+        {
+            return;
+        }
         if (MapGenVillage.villageSpawnBiomes.contains(biome))
         {
             ArrayList<BiomeGenBase> biomes = new ArrayList<BiomeGenBase>(MapGenVillage.villageSpawnBiomes);
@@ -139,9 +152,17 @@ public class BiomeManager
     {
         isModded = true;
         
+        if (type == null || entry == null) return;
         int idx = type.ordinal();
-        List<BiomeEntry> list = idx > biomes.length ? null : biomes[idx];
-        if (list != null) list.add(entry);
+        if (idx >= biomes.length)
+        {
+            biomes = Arrays.copyOf(biomes, idx + 1);
+        }
+        if (biomes[idx] == null)
+        {
+            biomes[idx] = new TrackedList<BiomeEntry>(new ArrayList<BiomeEntry>());
+        }
+        biomes[idx].add(entry);
     }
     
     public static void removeBiome(BiomeType type, BiomeEntry entry)
@@ -149,7 +170,7 @@ public class BiomeManager
         isModded = true;
         
         int idx = type.ordinal();
-        List<BiomeEntry> list = idx > biomes.length ? null : biomes[idx];
+        List<BiomeEntry> list = idx >= biomes.length ? null : biomes[idx];
         
         if (list != null && list.contains(entry))
         {
@@ -160,7 +181,7 @@ public class BiomeManager
     public static ImmutableList<BiomeEntry> getBiomes(BiomeType type)
     {
         int idx = type.ordinal();
-        List<BiomeEntry> list = idx > biomes.length ? null : biomes[idx];
+        List<BiomeEntry> list = idx >= biomes.length ? null : biomes[idx];
         
         return list != null ? ImmutableList.copyOf(list) : null;
     }
@@ -168,7 +189,7 @@ public class BiomeManager
     public static boolean isTypeListModded(BiomeType type)
     {
         int idx = type.ordinal();
-        TrackedList<BiomeEntry> list = idx > biomes.length ? null : biomes[idx];
+        TrackedList<BiomeEntry> list = idx >= biomes.length ? null : biomes[idx];
         
         if (list != null) return list.isModded();
         
@@ -181,6 +202,10 @@ public class BiomeManager
         
         public static BiomeType getType(String name)
         {
+            if (name == null)
+            {
+                throw new IllegalArgumentException("Biome type name is null");
+            }
             name = name.toUpperCase(Locale.ENGLISH);
             
             for (BiomeType t : values())
@@ -196,7 +221,7 @@ public class BiomeManager
             
             if (ret.ordinal() >= biomes.length)
             {
-                biomes = Arrays.copyOf(biomes, ret.ordinal());
+                biomes = Arrays.copyOf(biomes, ret.ordinal() + 1);
             }
             
             return ret;

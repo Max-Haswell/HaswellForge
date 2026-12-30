@@ -95,6 +95,10 @@ public class BiomeDictionary
          */
         public static Type getType(String name, Type... subTypes)
         {
+            if (name == null)
+            {
+                throw new IllegalArgumentException("Biome type name is null");
+            }
             name = name.toUpperCase(Locale.ENGLISH);
             for (Type t : values())
             {
@@ -108,7 +112,7 @@ public class BiomeDictionary
             }
             if (ret.ordinal() >= typeInfoList.length)
             {
-                typeInfoList = Arrays.copyOf(typeInfoList, ret.ordinal());
+                typeInfoList = Arrays.copyOf(typeInfoList, ret.ordinal() + 1);
             }
             return ret;
         }
@@ -147,12 +151,20 @@ public class BiomeDictionary
      */
     public static boolean registerBiomeType(BiomeGenBase biome, Type ... types)
     {
+        if (biome == null || biome.biomeID < 0 || biome.biomeID >= BiomeGenBase.getBiomeGenArray().length)
+        {
+            return false;
+        }
         types = listSubTags(types);
 
         if(BiomeGenBase.getBiomeGenArray()[biome.biomeID] != null)
         {
             for(Type type : types)
             {
+                if (type.ordinal() >= typeInfoList.length)
+                {
+                    typeInfoList = Arrays.copyOf(typeInfoList, type.ordinal() + 1);
+                }
                 if(typeInfoList[type.ordinal()] == null)
                 {
                     typeInfoList[type.ordinal()] = new ArrayList<BiomeGenBase>();
@@ -187,7 +199,7 @@ public class BiomeDictionary
      */
     public static BiomeGenBase[] getBiomesForType(Type type)
     {
-        if(typeInfoList[type.ordinal()] != null)
+        if(type != null && type.ordinal() < typeInfoList.length && typeInfoList[type.ordinal()] != null)
         {
             return (BiomeGenBase[])typeInfoList[type.ordinal()].toArray(new BiomeGenBase[0]);
         }
@@ -203,6 +215,10 @@ public class BiomeDictionary
      */
     public static Type[] getTypesForBiome(BiomeGenBase biome)
     {
+        if (biome == null)
+        {
+            return new Type[0];
+        }
         checkRegistration(biome);
 
         if(biomeList[biome.biomeID] != null)
@@ -222,6 +238,10 @@ public class BiomeDictionary
      */
     public static boolean areBiomesEquivalent(BiomeGenBase biomeA, BiomeGenBase biomeB)
     {
+        if (biomeA == null || biomeB == null)
+        {
+            return false;
+        }
         int a = biomeA.biomeID;
         int b = biomeB.biomeID;
 
@@ -251,6 +271,10 @@ public class BiomeDictionary
      */
     public static boolean isBiomeOfType(BiomeGenBase biome, Type type)
     {
+        if (biome == null || type == null)
+        {
+            return false;
+        }
         checkRegistration(biome);
 
         if(biomeList[biome.biomeID] != null)
@@ -268,12 +292,12 @@ public class BiomeDictionary
      */
     public static boolean isBiomeRegistered(BiomeGenBase biome)
     {
-        return biomeList[biome.biomeID] != null;
+        return biome != null && biome.biomeID >= 0 && biome.biomeID < biomeList.length && biomeList[biome.biomeID] != null;
     }
 
     public static boolean isBiomeRegistered(int biomeID)
     {
-        return biomeList[biomeID] != null;
+        return biomeID >= 0 && biomeID < biomeList.length && biomeList[biomeID] != null;
     }
 
     public static void registerAllBiomes()
@@ -424,6 +448,10 @@ public class BiomeDictionary
     //Internal implementation
     private static void checkRegistration(BiomeGenBase biome)
     {
+        if (biome == null)
+        {
+            return;
+        }
         if(!isBiomeRegistered(biome))
         {
             makeBestGuess(biome);
@@ -432,6 +460,10 @@ public class BiomeDictionary
 
     private static boolean containsType(BiomeInfo info, Type type)
     {
+        if (info == null || type == null)
+        {
+            return false;
+        }
         if (type.hasSubTags())
         {
             for (Type remappedType : listSubTags(type))
@@ -447,10 +479,15 @@ public class BiomeDictionary
 
     private static Type[] listSubTags(Type... types)
     {
+        if (types == null)
+        {
+            return new Type[0];
+        }
         List<Type> subTags = new ArrayList<Type>();
 
         for (Type type : types)
         {
+            if (type == null) continue;
             if (type.hasSubTags()) subTags.addAll(type.subTags);
             else subTags.add(type);
         }

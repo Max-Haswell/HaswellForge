@@ -120,8 +120,8 @@
 +                }
 +                catch (Throwable t)
 +                {
-+                    FMLLog.severe("Failed to save extended properties for %s.  This is a mod issue.", identifier);
-+                    t.printStackTrace();
++                    FMLLog.log(org.apache.logging.log4j.Level.ERROR, t, "Failed to save extended properties for %s.  This is a mod issue.", identifier);
++
 +                }
 +            }
 +
@@ -148,8 +148,8 @@
 +                }
 +                catch (Throwable t)
 +                {
-+                    FMLLog.severe("Failed to load extended properties for %s.  This is a mod issue.", identifier);
-+                    t.printStackTrace();
++                    FMLLog.log(org.apache.logging.log4j.Level.ERROR, t, "Failed to load extended properties for %s.  This is a mod issue.", identifier);
++
 +                }
 +            }
 +

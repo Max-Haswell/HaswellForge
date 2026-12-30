@@ -564,9 +564,18 @@ public class Loader
     {
         String forcedModList = System.getProperty("fml.modStates", "");
         FMLLog.finer("Received a system property request \'%s\'",forcedModList);
-        Map<String, String> sysPropertyStateList = Splitter.on(CharMatcher.anyOf(";:"))
+        Map<String, String> sysPropertyStateList;
+        try
+        {
+            sysPropertyStateList = Splitter.on(CharMatcher.anyOf(";:"))
                 .omitEmptyStrings().trimResults().withKeyValueSeparator("=")
                 .split(forcedModList);
+        }
+        catch (IllegalArgumentException e)
+        {
+            FMLLog.log(Level.WARN, e, "Ignoring malformed fml.modStates system property '%s' (entries must be modid=enabled pairs)", forcedModList);
+            sysPropertyStateList = Maps.newHashMap();
+        }
         FMLLog.finer("System property request managing the state of %d mods", sysPropertyStateList.size());
         Map<String, String> modStates = Maps.newHashMap();
 

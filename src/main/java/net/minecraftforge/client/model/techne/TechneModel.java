@@ -24,6 +24,8 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
+import org.apache.logging.log4j.Level;
+
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -247,8 +249,7 @@ public class TechneModel extends ModelBase implements IModelCustom {
                 }
                 catch (NumberFormatException e)
                 {
-                    FMLLog.warning("Model shape [" + shapeName + "] in " + fileName + " contains malformed integers within its data, ignoring");
-                    e.printStackTrace();
+                    FMLLog.log(Level.WARN, e, "Model shape [%s] in %s contains malformed integers within its data, ignoring", shapeName, fileName);
                 }
             }
         }
