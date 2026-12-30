@@ -59,20 +59,13 @@ jobs:
           picked = [l for l in lines if any(k in l.lower() for k in keys)][:40]
           if not picked:
               picked = lines[-8:]
-          for i, line in enumerate(picked):
-              code = subprocess.call([
-                  'gh', 'api', '-X', 'POST', 'statuses/' + os.environ['SHA'],
-                  '-f', 'state=failure', '-f', 'context=release-diag-%d' % i,
-                  '-f', 'description=' + line[:140]])
-              if code != 0:
-                  body = 'Release build diagnostics (run %s):\n\n```\n%s\n```\n\nFirst lines:\n```\n%s\n```' % (
-                      os.environ.get('GITHUB_RUN_ID', ''), '\n'.join(picked)[-6000:],
-                      '\n'.join(lines[:30]))
-                  subprocess.call([
-                      'gh', 'api', '-X', 'POST', 'repos/' + os.environ['GH_REPO'] + '/issues',
-                      '-f', 'title=Release build diagnostics',
-                      '-f', 'body=' + body])
-                  break
+          body = 'Release build diagnostics (run %s):\n\n```\n%s\n```\n\nFirst lines:\n```\n%s\n```' % (
+              os.environ.get('GITHUB_RUN_ID', ''), '\n'.join(picked)[-6000:],
+              '\n'.join(lines[:40]))
+          subprocess.call([
+              'gh', 'api', '-X', 'POST', 'repos/' + os.environ['GH_REPO'] + '/issues',
+              '-f', 'title=Release build diagnostics',
+              '-f', 'body=' + body])
           print('Reported %d diagnostic lines' % len(picked))
           PY
 
