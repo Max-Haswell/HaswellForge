@@ -47,7 +47,7 @@ public class FMLRelaunchLog {
     private static void configureLogging()
     {
         log.myLog = LogManager.getLogger("FML");
-        ThreadContext.put("side", side.name().toLowerCase(Locale.ENGLISH));
+        ThreadContext.put("side", side != null ? side.name().toLowerCase(Locale.ENGLISH) : "unknown");
         configured = true;
         
         FMLRelaunchLog.fine("Injecting tracing printstreams for STDOUT/STDERR.");
@@ -55,9 +55,22 @@ public class FMLRelaunchLog {
         System.setErr(new TracingPrintStream(LogManager.getLogger("STDERR"), System.err));
     }
 
+    private static String safeFormat(String format, Object... data)
+    {
+        try
+        {
+            return String.format(format, data);
+        }
+        catch (RuntimeException e)
+        {
+            // A malformed format string (stray '%' or arg mismatch) must not crash the logger
+            return format;
+        }
+    }
+
     public static void log(String targetLog, Level level, String format, Object... data)
     {
-        LogManager.getLogger(targetLog).log(level, String.format(format, data));
+        LogManager.getLogger(targetLog).log(level, safeFormat(format, data));
     }
 
     public static void log(Level level, String format, Object... data)
@@ -66,12 +79,12 @@ public class FMLRelaunchLog {
         {
             configureLogging();
         }
-        log.myLog.log(level, String.format(format, data));
+        log.myLog.log(level, safeFormat(format, data));
     }
 
     public static void log(String targetLog, Level level, Throwable ex, String format, Object... data)
     {
-        LogManager.getLogger(targetLog).log(level, String.format(format, data), ex);
+        LogManager.getLogger(targetLog).log(level, safeFormat(format, data), ex);
     }
 
     public static void log(Level level, Throwable ex, String format, Object... data)
@@ -80,7 +93,7 @@ public class FMLRelaunchLog {
         {
             configureLogging();
         }
-        log.myLog.log(level, String.format(format, data), ex);
+        log.myLog.log(level, safeFormat(format, data), ex);
     }
 
     public static void severe(String format, Object... data)

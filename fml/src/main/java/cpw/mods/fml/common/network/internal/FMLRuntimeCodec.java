@@ -31,7 +31,7 @@ public class FMLRuntimeCodec extends FMLIndexedMessageToMessageCodec<FMLMessage>
     @Override
     protected void testMessageValidity(FMLProxyPacket msg)
     {
-        if (msg.payload().getByte(0) == 0 && msg.payload().readableBytes() > 2)
+        if (msg.payload().readableBytes() > 2 && msg.payload().getByte(0) == 0)
         {
             FMLLog.severe("The connection appears to have sent an invalid FML packet of type 0, this is likely because it think's it's talking to 1.6.4 FML");
             FMLLog.info("Bad data :");

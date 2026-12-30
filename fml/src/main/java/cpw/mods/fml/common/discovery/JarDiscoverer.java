@@ -90,6 +90,13 @@ public class JarDiscoverer implements ITypeDiscoverer
                 }
             }
         }
+        catch (LoaderException e)
+        {
+            // A corrupt class entry is fatal for this candidate: let ModDiscoverer log and
+            // ignore the whole source instead of swallowing the failure here and silently
+            // returning the mods parsed before the corrupt entry.
+            throw e;
+        }
         catch (Exception e)
         {
             FMLLog.log(Level.WARN, e, "Zip file %s failed to read properly, it will be ignored", candidate.getModContainer().getName());

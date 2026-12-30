@@ -57,6 +57,20 @@ public class ASMModParser
             FMLLog.log(Level.ERROR, ex, "Unable to read a class file correctly");
             throw new LoaderException(ex);
         }
+        finally
+        {
+            if (stream != null)
+            {
+                try
+                {
+                    stream.close();
+                }
+                catch (IOException e)
+                {
+                    // stream is fully consumed by now; close failure is harmless
+                }
+            }
+        }
     }
 
     public void beginNewTypeName(String typeQName, int classVersion, String superClassQName)

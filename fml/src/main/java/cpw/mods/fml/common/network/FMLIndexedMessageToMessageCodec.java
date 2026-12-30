@@ -53,24 +53,34 @@ public abstract class FMLIndexedMessageToMessageCodec<A> extends MessageToMessag
     protected final void encode(ChannelHandlerContext ctx, A msg, List<Object> out) throws Exception
     {
         ByteBuf buffer = Unpooled.buffer();
-        @SuppressWarnings("unchecked") // Stupid unnecessary cast I can't seem to kill
-        Class<? extends A> clazz = (Class<? extends A>) msg.getClass();
-        Byte discriminatorBoxed = types.get(clazz);
-        if (discriminatorBoxed == null)
+        try
         {
-            throw new IllegalArgumentException("Class " + clazz + " is not registered as a message type on this channel");
+            @SuppressWarnings("unchecked") // Stupid unnecessary cast I can't seem to kill
+            Class<? extends A> clazz = (Class<? extends A>) msg.getClass();
+            Byte discriminatorBoxed = types.get(clazz);
+            if (discriminatorBoxed == null)
+            {
+                throw new IllegalArgumentException("Class " + clazz + " is not registered as a message type on this channel");
+            }
+            byte discriminator = discriminatorBoxed.byteValue();
+            buffer.writeByte(discriminator);
+            encodeInto(ctx, msg, buffer);
+            FMLProxyPacket proxy = new FMLProxyPacket(buffer.copy(), ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get());
+            ThreadLocal<WeakReference<FMLProxyPacket>> tracker = ctx.attr(INBOUNDPACKETTRACKER).get();
+            WeakReference<FMLProxyPacket> ref = tracker == null ? null : tracker.get();
+            FMLProxyPacket old = ref == null ? null : ref.get();
+            if (old != null)
+            {
+                proxy.setDispatcher(old.getDispatcher());
+            }
+            out.add(proxy);
         }
-        byte discriminator = discriminatorBoxed.byteValue();
-        buffer.writeByte(discriminator);
-        encodeInto(ctx, msg, buffer);
-        FMLProxyPacket proxy = new FMLProxyPacket(buffer.copy(), ctx.channel().attr(NetworkRegistry.FML_CHANNEL).get());
-        WeakReference<FMLProxyPacket> ref = ctx.attr(INBOUNDPACKETTRACKER).get().get();
-        FMLProxyPacket old = ref == null ? null : ref.get();
-        if (old != null)
+        finally
         {
-            proxy.setDispatcher(old.getDispatcher());
+            // The proxy packet owns a copy of the encoded bytes; release the scratch
+            // buffer on every path (including encode failures) instead of leaking it.
+            buffer.release();
         }
-        out.add(proxy);
     }
 
     public abstract void decodeInto(ChannelHandlerContext ctx, ByteBuf source, A msg);

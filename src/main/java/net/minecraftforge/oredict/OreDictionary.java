@@ -445,6 +445,10 @@ public class OreDictionary
     }
     private static ArrayList<ItemStack> getOres(int id) //TODO: change to ImmutibleList<ItemStack> in 1.8, also make private
     {
+        if (id < 0)
+        {
+            return EMPTY_LIST;
+        }
         while (idToName.size() < id + 1) // TODO: Remove this in 1.8, this is only for backwards compatibility
         {
             String name = "Filler: " + idToName.size();
@@ -488,9 +492,9 @@ public class OreDictionary
 
     public static boolean itemMatches(ItemStack target, ItemStack input, boolean strict)
     {
-        if (input == null && target != null || input != null && target == null)
+        if (input == null || target == null)
         {
-            return false;
+            return input == target;
         }
         return (target.getItem() == input.getItem() && ((target.getItemDamage() == WILDCARD_VALUE && !strict) || target.getItemDamage() == input.getItemDamage()));
     }

@@ -8,6 +8,7 @@ import java.lang.reflect.Type;
 import java.nio.charset.Charset;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.annotation.Nullable;
 
@@ -16,7 +17,6 @@ import org.apache.logging.log4j.Logger;
 
 import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableMap;
-import com.google.common.collect.Maps;
 import com.google.common.io.Files;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
@@ -35,7 +35,13 @@ import cpw.mods.fml.relauncher.FMLInjectionData;
  */
 public final class UsernameCache {
 
-    private static Map<UUID, String> map = Maps.newHashMap();
+    // Written during login handling and read through the public API from arbitrary mod
+    // threads; the save thread also serializes the map concurrently. A plain HashMap can
+    // lose entries or fail under such access, so the cache must be thread-safe.
+    private static final Map<UUID, String> map = new ConcurrentHashMap<UUID, String>();
+    private static final Object saveLock = new Object();
+    private static boolean saveScheduled;
+    private static boolean saveRequested;
 
     private static final Charset charset = Charsets.UTF_8;
 
@@ -130,7 +136,19 @@ public final class UsernameCache {
      */
     protected static void save()
     {
-        new SaveThread(gson.toJson(map)).start();
+        synchronized (saveLock)
+        {
+            if (saveScheduled)
+            {
+                // A save thread is already running; ask it to write once more with the
+                // latest contents instead of queueing another thread per change.
+                saveRequested = true;
+                return;
+            }
+            saveScheduled = true;
+            saveRequested = false;
+        }
+        new SaveThread().start();
     }
 
     /**
@@ -146,7 +164,12 @@ public final class UsernameCache {
             String json = Files.toString(saveFile, charset);
             Type type = new TypeToken<Map<UUID, String>>() {}.getType();
 
-            map = gson.fromJson(json, type);
+            Map<UUID, String> loaded = gson.fromJson(json, type);
+            if (loaded != null)
+            {
+                map.clear();
+                map.putAll(loaded);
+            }
         }
         catch (JsonSyntaxException e)
         {
@@ -158,14 +181,6 @@ public final class UsernameCache {
             log.error("Failed to read username cache file from disk, deleting file", e);
             saveFile.delete();
         }
-        finally
-        {
-            // Can sometimes occur when the json file is malformed
-            if (map == null)
-            {
-                map = Maps.newHashMap();
-            }
-        }
     }
 
     /**
@@ -174,28 +189,36 @@ public final class UsernameCache {
      */
     private static class SaveThread extends Thread {
 
-        /** The data that will be saved to disk */
-        private final String data;
-
-        public SaveThread(String data)
-        {
-            this.data = data;
-        }
-
         @Override
         public void run()
         {
-            try
+            while (true)
             {
-                // Make sure we don't save when another thread is still saving
-                synchronized (saveFile)
+                synchronized (saveLock)
                 {
-                    Files.write(data, saveFile, charset);
+                    saveRequested = false;
                 }
-            }
-            catch (IOException e)
-            {
-                log.error("Failed to save username cache to file!", e);
+                try
+                {
+                    String data = gson.toJson(map);
+                    // Make sure we don't save when another thread is still saving
+                    synchronized (saveFile)
+                    {
+                        Files.write(data, saveFile, charset);
+                    }
+                }
+                catch (Exception e)
+                {
+                    log.error("Failed to save username cache to file!", e);
+                }
+                synchronized (saveLock)
+                {
+                    if (!saveRequested)
+                    {
+                        saveScheduled = false;
+                        return;
+                    }
+                }
             }
         }
     }
