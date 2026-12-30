@@ -48,6 +48,13 @@ jenkins {
     job = 'minecraftforge'
 }
 
+// ForgeGradle 1.2.3 hardcodes a retired 2014 S3 URL for updateJson;
+// redirect it to the current Mojang launcher metadata for 1.7.10.
+import net.minecraftforge.gradle.delayed.DelayedString
+afterEvaluate {
+    tasks.updateJson.url = new DelayedString(project, 'https://piston-meta.mojang.com/v1/packages/ed5d8789ed29872ea2ef1c348302b0c55e3f3468/1.7.10.json')
+}
+
 // crowdin stuff
 if (project.hasProperty("crowdinKey"))
     tasks.getLocalizations.apiKey = project.crowdinKey
