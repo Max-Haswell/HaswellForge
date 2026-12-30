@@ -35,8 +35,17 @@ jobs:
       - name: Build Forge release package
         run: |
           set +e
-          ./gradlew --no-daemon --stacktrace packageUniversal 2>&1 | tee build.log
-          test ${PIPESTATUS[0]} -eq 0
+          status=1
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon --stacktrace packageUniversal 2>&1 | tee build.log
+            status=${PIPESTATUS[0]}
+            if [ "${status}" -eq 0 ]; then
+              break
+            fi
+            echo "::warning::Build attempt ${attempt} failed (exit ${status}); retrying in 15s"
+            sleep 15
+          done
+          test "${status}" -eq 0
 
       - name: Report build failure via API
         if: failure()
