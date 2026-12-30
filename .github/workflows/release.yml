@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  checks: write
 
 jobs:
   release:
@@ -26,7 +27,33 @@ jobs:
         run: python3 scripts/validate-repo.py
 
       - name: Build Forge release packages
-        run: ./gradlew --no-daemon --stacktrace packageUniversal packageInstaller
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace packageUniversal packageInstaller 2>&1 | tee build-release.log
+
+      - name: Report build failure via API
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          log = open('build-release.log', errors='replace').read()[-20000:]
+          lines = [l.strip() for l in log.splitlines() if l.strip()]
+          keys = ('what went wrong', 'could not', 'failure', 'exception',
+                  'error', '404', '403', 'timeout', 'execution failed', 'unable')
+          picked = [l for l in lines if any(k in l.lower() for k in keys)][-8:]
+          if not picked:
+              picked = lines[-8:]
+          for i, line in enumerate(picked):
+              subprocess.call([
+                  'gh', 'api', '-X', 'POST', 'statuses/' + os.environ['SHA'],
+                  '-f', 'state=failure', '-f', 'context=release-diag-%d' % i,
+                  '-f', 'description=' + line[:140]])
+          print('Reported %d diagnostic lines' % len(picked))
+          PY
 
       - name: Prepare release assets
         run: |
