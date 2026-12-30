@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Requires log4j-core/log4j-api 2.3.1 (see fml/jsons/1.7.10*.json).
+    Log4j 2.3.1 disables JNDI lookups by default (CVE-2021-44228 / CVE-2021-45046 /
+    CVE-2021-45105 / CVE-2021-44832) while remaining compatible with Java 6.
+    Do not enable log4j2.enableJndiLookup or downgrade Log4j below 2.3.1.
+-->
 <Configuration status="WARN" packages="com.mojang.util">
     <Appenders>
         <Console name="FmlSysOut" target="SYSTEM_OUT">

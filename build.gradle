@@ -4,15 +4,11 @@ buildscript {
         mavenLocal()
         maven {
             name = "forge"
-            url = "http://files.minecraftforge.net/maven"
-        }
-        maven {
-            name = "sonatype"
-            url = "https://oss.sonatype.org/content/repositories/snapshots/"
+            url = "https://maven.minecraftforge.net/releases/"
         }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
+        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2.3'
     }
 }
 
@@ -44,6 +40,9 @@ minecraft {
 
 group = 'net.minecraftforge'
 version = getVersionFromJava(getProject(), 'src/main/java/net/minecraftforge/common/ForgeVersion.java')
+
+// Release name and artifact version; the internal ForgeVersion is 1.0.0.0
+version = 'v1'
 
 jenkins {
     job = 'minecraftforge'

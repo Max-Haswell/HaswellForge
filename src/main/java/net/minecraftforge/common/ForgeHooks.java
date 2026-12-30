@@ -413,10 +413,10 @@ public class ForgeHooks
             String url = string.substring(start, end);
             IChatComponent link = new ChatComponentText(url);
 
-            // Add schema so client doesn't crash.
+            // Add schema so client doesn't crash; default to HTTPS for safety.
             if (URI.create(url).getScheme() == null)
             {
-                url = "http://" + url;
+                url = "https://" + url;
             }
 
             // Set the click event and append the link.

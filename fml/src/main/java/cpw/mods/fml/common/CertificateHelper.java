@@ -5,7 +5,7 @@
  * are made available under the terms of the GNU Lesser Public License v2.1
  * which accompanies this distribution, and is available at
  * http://www.gnu.org/licenses/old-licenses/gpl-2.0.html
- * 
+ *
  * Contributors:
  *     cpw - implementation
  */
@@ -20,19 +20,52 @@ public class CertificateHelper {
 
     private static final String HEXES = "0123456789abcdef";
 
+    /**
+     * Computes the legacy SHA-1 certificate fingerprint.
+     *
+     * @deprecated SHA-1 is collision-prone; use {@link #getSha256Fingerprint(Certificate)}
+     *             for new signature lists. Kept for compatibility with existing
+     *             hardcoded FML/Minecraft certificate pins and mod signature data.
+     */
+    @Deprecated
     public static String getFingerprint(Certificate certificate)
     {
-        if (certificate == null)
+        return fingerprint(certificate != null ? certificate.getEncoded() : null, "SHA-1");
+    }
+
+    /**
+     * Computes the SHA-256 certificate fingerprint for new signature checks.
+     */
+    public static String getSha256Fingerprint(Certificate certificate)
+    {
+        return fingerprint(certificate != null ? certificate.getEncoded() : null, "SHA-256");
+    }
+
+    /**
+     * @deprecated Use {@link #getSha256Fingerprint(ByteBuffer)} for new fingerprint data.
+     */
+    @Deprecated
+    public static String getFingerprint(ByteBuffer buffer)
+    {
+        return fingerprint(buffer, "SHA-1");
+    }
+
+    public static String getSha256Fingerprint(ByteBuffer buffer)
+    {
+        return fingerprint(buffer, "SHA-256");
+    }
+
+    private static String fingerprint(byte[] bytes, String algorithm)
+    {
+        if (bytes == null)
         {
             return "NO VALID CERTIFICATE FOUND";
         }
         try
         {
-            MessageDigest md = MessageDigest.getInstance("SHA-1");
-            byte[] der = certificate.getEncoded();
-            md.update(der);
-            byte[] digest = md.digest();
-            return hexify(digest);
+            MessageDigest md = MessageDigest.getInstance(algorithm);
+            md.update(bytes);
+            return hexify(md.digest());
         }
         catch (Exception e)
         {
@@ -40,14 +73,13 @@ public class CertificateHelper {
         }
     }
 
-    public static String getFingerprint(ByteBuffer buffer)
+    private static String fingerprint(ByteBuffer buffer, String algorithm)
     {
         try
         {
-            MessageDigest digest = MessageDigest.getInstance("SHA-1");
+            MessageDigest digest = MessageDigest.getInstance(algorithm);
             digest.update(buffer);
-            byte[] chksum = digest.digest();
-            return hexify(chksum);
+            return hexify(digest.digest());
         }
         catch (Exception e)
         {
@@ -64,5 +96,4 @@ public class CertificateHelper {
         }
         return hex.toString();
     }
-
 }
