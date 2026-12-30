@@ -16,25 +16,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          URLS=(
-            "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
-            "https://files.minecraftforge.net/fernflower-fix-1.0.zip"
-            "https://files.minecraftforge.net/maven/net/minecraftforge/installer/1.4/installer-1.4-shrunk.jar"
-            "https://files.minecraftforge.net/launch4j/launch4j-3.0.0-linux-x86_64.zip"
-            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp_snapshot/9.05-1.7.10/mcp_snapshot-9.05-1.7.10.zip"
-            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp/9.05-1.7.10/mcp-9.05-1.7.10.zip"
-            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/versions.json"
-            "https://maven.minecraftforge.net/releases/net/minecraftforge/gradle/ForgeGradle/1.2.3/ForgeGradle-1.2.3.jar"
-          )
-          OUT="Mirror probe (run ${{ github.run_id }}):\n\n"
-          for u in "${URLS[@]}"; do
-            CODE=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 25 "$u" || echo ERR)
-            OUT="${OUT}${CODE} ${u}\n"
-          done
           python3 - <<'PY'
-          import os, subprocess
-          out = os.environ['OUT'].replace('\\n', '\n')
-          subprocess.check_call(['gh','api','-X','POST','repos/'+os.environ['GH_REPO']+'/issues',
-              '-f','title=Mirror probe results','-f','body='+out])
+          import os, subprocess, urllib.request, urllib.error
+          urls = [
+            "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json",
+            "https://files.minecraftforge.net/fernflower-fix-1.0.zip",
+            "https://files.minecraftforge.net/maven/net/minecraftforge/installer/1.4/installer-1.4-shrunk.jar",
+            "https://files.minecraftforge.net/launch4j/launch4j-3.0.0-linux-x86_64.zip",
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp_snapshot/9.05-1.7.10/mcp_snapshot-9.05-1.7.10.zip",
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/mcp/9.05-1.7.10/mcp-9.05-1.7.10.zip",
+            "https://maven.minecraftforge.net/releases/de/oceanlabs/mcp/versions.json",
+            "https://maven.minecraftforge.net/releases/net/minecraftforge/gradle/ForgeGradle/1.2.3/ForgeGradle-1.2.3.jar",
+          ]
+          lines = ["Mirror probe (run %s):" % os.environ["RUN_ID"], ""]
+          for u in urls:
+              try:
+                  req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "Haswell-Forge-CI/1.0"})
+                  with urllib.request.urlopen(req, timeout=25) as r:
+                      lines.append("%s %s (%s bytes)" % (r.status, u, r.headers.get("Content-Length")))
+              except urllib.error.HTTPError as e:
+                  lines.append("%s %s" % (e.code, u))
+              except Exception as e:
+                  lines.append("ERR %s (%s)" % (u, e))
+          body = "\n".join(lines)
+          print(body)
+          subprocess.check_call(["gh", "api", "-X", "POST", "repos/" + os.environ["GH_REPO"] + "/issues",
+                                 "-f", "title=Mirror probe results", "-f", "body=" + body])
           PY
