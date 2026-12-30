@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 env:
   GRADLE_USER_HOME: ${{ github.workspace }}/.gradle
@@ -32,7 +33,20 @@ jobs:
         run: python3 scripts/prime-fg-cache.py
 
       - name: Build Forge release package
-        run: ./gradlew --no-daemon --stacktrace packageUniversal
+        run: |
+          set +e
+          ./gradlew --no-daemon --stacktrace packageUniversal 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: Report build failure via API
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          grep -E "error:|cannot find symbol|symbol:|location:|FAILED|What went wrong" build.log | head -40 > diag.txt || true
+          tail -30 build.log >> diag.txt || true
+          { echo "Release build diagnostics (run ${GITHUB_RUN_ID}):"; echo; echo '```'; cat diag.txt; echo '```'; } > issue-body.md
+          gh issue create --title "Release build diagnostics (run ${GITHUB_RUN_ID})" --body-file issue-body.md || true
 
       - name: Prepare release assets
         run: |
