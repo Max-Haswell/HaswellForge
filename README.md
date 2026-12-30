@@ -44,9 +44,9 @@ Haswell-Forge — это Minecraft Forge версии **10.13.4.1614** для Mi
 * **GravitLauncher** — замените файл
   `libraries/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`
   на приложенный drop-in файл.
-* **Обычный Forge-профиль (1.7.10)** — используйте universal jar `Haswell-Forge-v7.jar`
+* **Обычный Forge-профиль (1.7.10)** — используйте universal jar `HaswellForge-v7.jar`
   вместо ванильного Forge той же версии.
-* **Чистый клиент 1.7.10** — `Haswell-Forge-v7-client.jar`: готовый клиент
+* **Чистый клиент 1.7.10** — `HaswellForge-v7-client.jar`: готовый клиент
   с Haswell-Forge «из коробки», запускается двойным кликом (нужна Java 8).
 
 Моды, собранные под ванильный Forge 10.13.4.1614, работают без пересборки.

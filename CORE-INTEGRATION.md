@@ -60,7 +60,7 @@ MinecraftForge 1.7.10). Дифф Haswell-Forge относительно него
 | `src/main/java/**` (Forge API, включая shim-классы `org/apache/logging/log4j/core/helpers/{Integers,Strings}.java`) | `build.gradle` Haswell-Forge (у ядра свой CrucibleDevPlugin) |
 | `fml/src/main/java/**` (FML: Loader, EventBus, патчер, сеть и пр.) | `scripts/prime-fg-cache.py`, `scripts/make-client-jar.py`, `.github/workflows/release.yml` |
 | `fml/jsons/*.json` и `jsons/` ядра — версии библиотек, прежде всего **log4j-api/core 2.3.1** вместо 2.0-beta9 | `ForgeVersion.java` (номер версии) — оставить `10.13.4.x` |
-| `patches/**` — только если дифф покажет изменения относительно базы `9274e4f` (в v7 изменён `World.java.patch`: защита от дублей сущности при `EntityJoinWorldEvent`) | Артефакты релиза (`Haswell-Forge-v7.jar` и др.) — ядру нужны исходники, а не готовый universal-jar |
+| `patches/**` — только если дифф покажет изменения относительно базы `9274e4f` (в v7 изменён `World.java.patch`: защита от дублей сущности при `EntityJoinWorldEvent`) | Артефакты релиза (`HaswellForge-v7.jar` и др.) — ядру нужны исходники, а не готовый universal-jar |
 
 Описание каждого изменения v1–v7 — в `SECURITY.md` (безопасность) и
 `BUGFIX-AUDIT.md` (пункты B1–B12, второй аудит) в репозитории Haswell-Forge.

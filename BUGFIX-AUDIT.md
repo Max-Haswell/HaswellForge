@@ -179,5 +179,5 @@ VersionChecker) этим изменением не затронута.
 ## Версия (v7)
 
 Релиз v7: внутренняя версия `ForgeVersion = 7.0.0.0`, тег и файлы — `v7`
-(`Haswell-Forge-v7.jar`, `Haswell-Forge-v7-client.jar`, drop-in копия для
+(`HaswellForge-v7.jar`, `HaswellForge-v7-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

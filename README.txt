@@ -29,8 +29,8 @@ Haswell-Forge - это ванильный Forge 10.13.4.1614 с исправле
 - GravitLauncher: заменить libraries/net/minecraftforge/forge/
   1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar
   на приложенный drop-in файл из релиза.
-- Обычный Forge-профиль: использовать Haswell-Forge-v7.jar (universal).
-- Чистый клиент 1.7.10: Haswell-Forge-v7-client.jar (двойной клик, нужна
+- Обычный Forge-профиль: использовать HaswellForge-v7.jar (universal).
+- Чистый клиент 1.7.10: HaswellForge-v7-client.jar (двойной клик, нужна
   Java 8).
 
 ТРЕБОВАНИЯ
