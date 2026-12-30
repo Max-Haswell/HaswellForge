@@ -243,8 +243,29 @@ VersionChecker) этим изменением не затронута.
 * `FMLModContainer.searchForVersionProperties` — catch-all с `Throwables.propagateIfPossible` корректен: IOException логируется и возвращает null.
 * Остальные делегирующие методы `FMLCommonHandler` (`getSide`, `getSavesDirectory` и т.п.) вызываются только после `beginLoading` — массовые guard'ы не добавлены; точечно закрыты пути crash-reporting/остановки.
 
-## Версия (v10)
+## Десятый аудит (v11): J1–J6
 
-Релиз v10: внутренняя версия `ForgeVersion = 10.0.0.0`, тег и файлы — `v10`
-(`HaswellForge-v10.jar`, `HaswellForge-v10-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| J1 | Запятые вместо точек в именах классов прелоада (`net.minecraft.client.particle,EffectRenderer$1..4`); пустой catch глотал ClassNotFoundException молча | `MinecraftForge.initialize` | Классы crash-report частиц никогда не прелоадились; опечатки в списке были невидимы | Исправлены имена; ошибки прелоада логируются на TRACE |
+| J2 | Паттерн `(.+).(zip|jar)$` — неэкранированная точка: матчил `foojar`, `modzjar`; регистр не учитывался | `ModDiscoverer.zipJar` | Файлы `*jar`/`*zip` без расширения пробовались как моды; `.JAR` игнорировался | `(?i)(.+)\.(zip|jar)$` |
+| J3 | `getLocalGuiContainer` разыменовывал handler без null-check (в отличие от серверного пути); `openGui` строил лог через `mc.getModId()` при mc == null; `newChannel(null, ...)` умирал NPE внутри ConcurrentHashMap | `NetworkRegistry`, `FMLNetworkHandler.openGui` | NPE при открытии GUI мода без GUI-handler'а и при неизвестном mod-объекте; невнятная ошибка при null-имени/контейнере канала | Null-guard'ы по образцу серверного пути; явные проверки имени и контейнера в обоих `newChannel` |
+| J4 | `runtimeDisableMod` на неизвестном modId → NPE в `mc.canBeDisabled()`; `LoadController.disableMod` постил `FMLModDisabledEvent` в possibly-null bus | `Loader`, `LoadController` | NPE публичного API вместо предупреждения; риск NPE при отключении неактивного мода | Guard неизвестного мода с warning и ранним выходом; `bus != null` guard |
+| J5 | Парсинг недоверенного JSON пинга сервера (`modinfo`) без проверок: отсутствующие `type`/`modList`/`modid`/`version`, не-объект `modinfo`, null MOTD в `fixDescription`; `playClientBlock` мог быть null к моменту `waitForPlayClient` | `FMLClientHandler.captureAdditionalData`, `bindServerListData`, `fixDescription`, поле `playClientBlock` | Рог-сервер крашил экран списка серверов (NPE/ClassCast) обычным пингом; NPE вместо таймаута при ожидании play-клиента | Проверки `has`/`isJsonObject`/`isJsonPrimitive` с фолбэками (тип UNKNOWN, пустой modList, пропуск битых записей); null-guard MOTD; latch инициализируется при объявлении |
+| J6 | `GuiUtils.getColorCode` индексировал массив по `indexOf(c)`: неизвестный символ → indexOf = −1 → AIOOBE; пустое валидное значение в ChatColorEntry → StringIndexOutOfBounds на `charAt(0)` | `GuiUtils.getColorCode`, `GuiConfigEntries.ChatColorEntry.drawEntry` | Краш config GUI при отрисовке записи с именованными (не hex) или пустыми validValues | Фолбэк на белый при неизвестном коде; guard пустого значения перед charAt |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `AccessTransformer.main`/`MarkerTransformer.main` — `printStackTrace` в standalone CLI-тулах уместен (не runtime-пути).
+* `EventBus` — регистрация/пост апстримно корректны (лог + проброс из post; только лог при ошибке регистрации хендлера).
+* `TerminalTransformer`/`ItemStackTransformer` — переписывание System.exit/Runtime.exit/halt и GETFIELD→getItem() корректны.
+* `AsynchronousExecutor` — конкурентная логика опирается на контракт «synchronous-методы только с main thread»; правок не вносилось.
+* `FMLServerHandler.queryUser` — busy-wait по `pendingCommandList` является апстримным ограничением vanilla 1.7.10.
+* `FMLClientHandler.detectOptifine` — ошибки глотаются в `optifineContainer = null` по замыслу (совместимость опциональна).
+* `Loader` — пустые catch при закрытии reader/writer в `runtimeDisableMod` находятся в finally, принято ранее.
+
+## Версия (v11)
+
+Релиз v11: внутренняя версия `ForgeVersion = 11.0.0.0`, тег и файлы — `v11`
+(`HaswellForge-v11.jar`, `HaswellForge-v11-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

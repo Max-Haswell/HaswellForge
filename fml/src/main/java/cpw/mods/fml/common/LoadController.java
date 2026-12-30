@@ -75,7 +75,10 @@ public class LoadController
         HashMap<String, EventBus> temporary = Maps.newHashMap(eventChannels);
         String modId = mod.getModId();
         EventBus bus = temporary.remove(modId);
-        bus.post(new FMLModDisabledEvent());
+        if (bus != null)
+        {
+            bus.post(new FMLModDisabledEvent());
+        }
         if (errors.get(modId).isEmpty())
         {
             eventChannels = ImmutableMap.copyOf(temporary);

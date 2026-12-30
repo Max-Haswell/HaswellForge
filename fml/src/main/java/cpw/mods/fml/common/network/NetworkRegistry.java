@@ -140,6 +140,10 @@ public enum NetworkRegistry
      */
     public EnumMap<Side,FMLEmbeddedChannel> newChannel(String name, ChannelHandler... handlers)
     {
+        if (name == null)
+        {
+            throw new RuntimeException("Channel name must not be null");
+        }
         if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name))
         {
             throw new RuntimeException("Channel " + name + " is already registered");
@@ -190,6 +194,14 @@ public enum NetworkRegistry
      */
     public EnumMap<Side,FMLEmbeddedChannel> newChannel(ModContainer container, String name, ChannelHandler... handlers)
     {
+        if (name == null)
+        {
+            throw new RuntimeException("Channel name must not be null");
+        }
+        if (container == null)
+        {
+            throw new RuntimeException("Channel registration requires a mod container");
+        }
         if (channels.get(Side.CLIENT).containsKey(name) || channels.get(Side.SERVER).containsKey(name))
         {
             throw new RuntimeException("Channel " + name + " is already registered");
@@ -270,7 +282,14 @@ public enum NetworkRegistry
     public Object getLocalGuiContainer(ModContainer mc, EntityPlayer player, int modGuiId, World world, int x, int y, int z)
     {
         IGuiHandler handler = clientGuiHandlers.get(mc);
-        return handler.getClientGuiElement(modGuiId, player, world, x, y, z);
+        if (handler != null)
+        {
+            return handler.getClientGuiElement(modGuiId, player, world, x, y, z);
+        }
+        else
+        {
+            return null;
+        }
     }
 
     /**

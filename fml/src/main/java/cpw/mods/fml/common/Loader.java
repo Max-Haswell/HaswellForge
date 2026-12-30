@@ -1003,6 +1003,11 @@ public class Loader
     public void runtimeDisableMod(String modId)
     {
         ModContainer mc = namedMods.get(modId);
+        if (mc == null)
+        {
+            FMLLog.warning("Cannot disable unknown mod %s", modId);
+            return;
+        }
         Disableable disableable = mc.canBeDisabled();
         if (disableable == Disableable.NEVER)
         {

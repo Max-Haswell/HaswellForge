@@ -68,6 +68,11 @@ public class FMLNetworkHandler
     public static void openGui(EntityPlayer entityPlayer, Object mod, int modGuiId, World world, int x, int y, int z)
     {
         ModContainer mc = FMLCommonHandler.instance().findContainerFor(mod);
+        if (mc == null)
+        {
+            FMLLog.severe("Attempt to open GUI for unknown mod object %s", mod);
+            return;
+        }
         if (entityPlayer instanceof EntityPlayerMP)
         {
             EntityPlayerMP entityPlayerMP = (EntityPlayerMP) entityPlayer;

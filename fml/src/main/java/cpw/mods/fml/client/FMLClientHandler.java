@@ -734,7 +734,7 @@ public class FMLClientHandler implements IFMLSidedHandler
 
     public void captureAdditionalData(ServerStatusResponse serverstatusresponse, JsonObject jsonobject)
     {
-        if (jsonobject.has("modinfo"))
+        if (jsonobject.has("modinfo") && jsonobject.get("modinfo").isJsonObject())
         {
             JsonObject fmlData = jsonobject.get("modinfo").getAsJsonObject();
             extraServerListData.put(serverstatusresponse, fmlData);
@@ -745,13 +745,21 @@ public class FMLClientHandler implements IFMLSidedHandler
         if (extraServerListData.containsKey(originalResponse))
         {
             JsonObject jsonData = extraServerListData.get(originalResponse);
-            String type = jsonData.get("type").getAsString();
-            JsonArray modDataArray = jsonData.get("modList").getAsJsonArray();
+            String type = jsonData.has("type") && jsonData.get("type").isJsonPrimitive() ? jsonData.get("type").getAsString() : "UNKNOWN";
+            JsonArray modDataArray = jsonData.has("modList") && jsonData.get("modList").isJsonArray() ? jsonData.get("modList").getAsJsonArray() : new JsonArray();
             boolean moddedClientAllowed = jsonData.has("clientModsAllowed") ? jsonData.get("clientModsAllowed").getAsBoolean() : true;
             Builder<String, String> modListBldr = ImmutableMap.<String,String>builder();
             for (JsonElement obj : modDataArray)
             {
+                if (!obj.isJsonObject())
+                {
+                    continue;
+                }
                 JsonObject modObj = obj.getAsJsonObject();
+                if (!modObj.has("modid") || !modObj.has("version") || !modObj.get("modid").isJsonPrimitive() || !modObj.get("version").isJsonPrimitive())
+                {
+                    continue;
+                }
                 modListBldr.put(modObj.get("modid").getAsString(), modObj.get("version").getAsString());
             }
 
@@ -825,6 +833,10 @@ public class FMLClientHandler implements IFMLSidedHandler
 
     public String fixDescription(String description)
     {
+        if (description == null)
+        {
+            return "";
+        }
         return description.endsWith(":NOFML§r") ? description.substring(0, description.length() - 8)+"§r" : description;
     }
 
@@ -865,7 +877,7 @@ public class FMLClientHandler implements IFMLSidedHandler
         playClientBlock = new CountDownLatch(1);
     }
 
-    private CountDownLatch playClientBlock;
+    private CountDownLatch playClientBlock = new CountDownLatch(1);
 
     public void setPlayClient(NetHandlerPlayClient netHandlerPlayClient)
     {

@@ -112,10 +112,10 @@ public class MinecraftForge
            "net.minecraft.client.multiplayer.WorldClient$2",
            "net.minecraft.client.multiplayer.WorldClient$3",
            "net.minecraft.client.multiplayer.WorldClient$4",
-           "net.minecraft.client.particle,EffectRenderer$1",
-           "net.minecraft.client.particle,EffectRenderer$2",
-           "net.minecraft.client.particle,EffectRenderer$3",
-           "net.minecraft.client.particle,EffectRenderer$4",
+           "net.minecraft.client.particle.EffectRenderer$1",
+           "net.minecraft.client.particle.EffectRenderer$2",
+           "net.minecraft.client.particle.EffectRenderer$3",
+           "net.minecraft.client.particle.EffectRenderer$4",
            "net.minecraft.client.renderer.EntityRenderer$1",
            "net.minecraft.client.renderer.EntityRenderer$2",
            "net.minecraft.client.renderer.EntityRenderer$3",
@@ -153,7 +153,10 @@ public class MinecraftForge
                    //FMLLog.info("\t% s is not a instance of callable!", s);
                }
            }
-           catch (Exception e){}
+           catch (Exception e)
+           {
+               FMLLog.finer("Could not preload crash report class %s (%s)", s, e.getMessage());
+           }
        }
 
        UsernameCache.load();

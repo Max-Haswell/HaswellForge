@@ -36,7 +36,12 @@ public class GuiUtils
 
     public static int getColorCode(char c, boolean isLighter)
     {
-        return colorCodes[isLighter ? "0123456789abcdef".indexOf(c) : "0123456789abcdef".indexOf(c) + 16];
+        int idx = "0123456789abcdef".indexOf(c);
+        if (idx < 0)
+        {
+            return colorCodes[15]; // unknown color code - fall back to white instead of crashing
+        }
+        return colorCodes[isLighter ? idx : idx + 16];
     }
     /**
      * Draws a textured box of any size (smallest size is borderSize * 2 square) based on a fixed size textured box with continuous borders

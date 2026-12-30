@@ -577,7 +577,8 @@ public class GuiConfigEntries extends GuiListExtended
         @Override
         public void drawEntry(int slotIndex, int x, int y, int listWidth, int slotHeight, Tessellator tessellator, int mouseX, int mouseY, boolean isSelected)
         {
-            this.btnValue.packedFGColour = GuiUtils.getColorCode(this.configElement.getValidValues()[currentIndex].charAt(0), true);
+            String validValue = this.configElement.getValidValues()[currentIndex];
+            this.btnValue.packedFGColour = validValue.isEmpty() ? 0xFFFFFF : GuiUtils.getColorCode(validValue.charAt(0), true);
             super.drawEntry(slotIndex, x, y, listWidth, slotHeight, tessellator, mouseX, mouseY, isSelected);
         }
 
