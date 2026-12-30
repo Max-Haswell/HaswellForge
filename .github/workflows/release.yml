@@ -32,6 +32,13 @@ jobs:
       - name: Prime ForgeGradle legacy cache
         run: python3 scripts/prime-fg-cache.py
 
+      # ForgeGradle 1.2 derives its version via `git describe --long`
+      # (annotated tags only). The remote now carries only our lightweight
+      # release tags, so recreate the upstream anchor tag locally at the
+      # 1.7.10 base commit to restore the v1-v6 build behaviour.
+      - name: Anchor ForgeGradle git version detection
+        run: git tag -a -f 10.13.4.1614 -m "CI anchor for ForgeGradle getVersionFromGit" 9274e4fe435cb415099a8216c1b42235f185443e
+
       - name: Build Forge release package
         run: |
           set +e
