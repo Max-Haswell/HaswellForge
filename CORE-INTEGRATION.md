@@ -15,7 +15,7 @@
 Внеси обновления Haswell-Forge в это ядро (HaswellCore-Java27).
 
 Источник: https://github.com/Max-Haswell/Haswell-Forge
-ОБЯЗАТЕЛЬНО ветка arena/f87fbb7c-haswell-forge или тег v4 — на default-ветке
+ОБЯЗАТЕЛЬНО ветка arena/f87fbb7c-haswell-forge или тег v5 — на default-ветке
 того репозитория лежит чистый upstream без наших изменений!
 База сравнения: коммит 9274e4fe435cb415099a8216c1b42235f185443e (upstream
 MinecraftForge 1.7.10). Дифф Haswell-Forge относительно него — это наши
@@ -39,13 +39,13 @@ MinecraftForge 1.7.10). Дифф Haswell-Forge относительно него
 ## Почему так, а не проще
 
 * **Default-ветка Haswell-Forge — это нетронутый upstream.** Наша работа
-  живёт на ветке `arena/f87fbb7c-haswell-forge` и в теге `v4`.
+  живёт на ветке `arena/f87fbb7c-haswell-forge` и в теге `v5`.
   Агент без явной ссылки на ветку/тег склонирует «пустой» Forge и
   решит, что обновлять нечего.
 * **Дифф-подход вместо копирования папки целиком.** Crucible правил
   исходники Forge/FML под Bukkit-интеграцию прямо в `forge/`.
   Слепая замена папки затёрла бы эти правки. Правильный способ —
-  взять дифф `9274e4f..v4` из Haswell-Forge и перенести его на
+  взять дифф `9274e4f..v5` из Haswell-Forge и перенести его на
   содержимое `forge/` в ядре, разрешая конфликты вручную.
 * **Номер версии Forge в ядре лучше не менять.** `2.0.0.0` — внутренняя
   версия самостоятельного Haswell-Forge; моды и профили лаунчеров
@@ -60,17 +60,17 @@ MinecraftForge 1.7.10). Дифф Haswell-Forge относительно него
 | `src/main/java/**` (Forge API, включая shim-классы `org/apache/logging/log4j/core/helpers/{Integers,Strings}.java`) | `build.gradle` Haswell-Forge (у ядра свой CrucibleDevPlugin) |
 | `fml/src/main/java/**` (FML: Loader, EventBus, патчер, сеть и пр.) | `scripts/prime-fg-cache.py`, `scripts/make-client-jar.py`, `.github/workflows/release.yml` |
 | `fml/jsons/*.json` и `jsons/` ядра — версии библиотек, прежде всего **log4j-api/core 2.3.1** вместо 2.0-beta9 | `ForgeVersion.java` (номер версии) — оставить `10.13.4.x` |
-| `patches/**` — только если дифф покажет изменения относительно базы `9274e4f` (на момент v4 патчи ванильного Minecraft не менялись) | Артефакты релиза (`Haswell-Forge-v4.jar` и др.) — ядру нужны исходники, а не готовый universal-jar |
+| `patches/**` — только если дифф покажет изменения относительно базы `9274e4f` (на момент v5 патчи ванильного Minecraft не менялись) | Артефакты релиза (`Haswell-Forge-v5.jar` и др.) — ядру нужны исходники, а не готовый universal-jar |
 
-Описание каждого изменения v1–v4 — в `SECURITY.md` (безопасность) и
+Описание каждого изменения v1–v5 — в `SECURITY.md` (безопасность) и
 `BUGFIX-AUDIT.md` (пункты B1–B12, второй аудит) в репозитории Haswell-Forge.
 
 ## Пошаговый план интеграции
 
 1. Склонировать оба репозитория, в Haswell-Forge переключиться на тег
-   `v4` (или ветку `arena/f87fbb7c-haswell-forge`).
+   `v5` (или ветку `arena/f87fbb7c-haswell-forge`).
 2. Получить дифф наших изменений:
-   `git diff 9274e4fe435cb415099a8216c1b42235f185443e..v4` в Haswell-Forge
+   `git diff 9274e4fe435cb415099a8216c1b42235f185443e..v5` в Haswell-Forge
    (учёт только `src/`, `fml/src/`, `fml/jsons/`, `patches/`).
 3. В ядре сравнить этот дифф с содержимым `forge/`; по файлам, которые
    Crucible модифицировал, посмотреть `git log` в ядре и разрешить

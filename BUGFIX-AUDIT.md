@@ -96,8 +96,37 @@ GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).
 Проверка обновлений отдельных модов через их `updateJSON` (FML
 VersionChecker) этим изменением не затронута.
 
-## Версия (v4)
+## Четвёртый аудит (D1–D10, v5)
 
-Релиз v4: внутренняя версия `ForgeVersion = 4.0.0.0`, тег и файлы — `v4`
-(`Haswell-Forge-v4.jar`, `Haswell-Forge-v4-client.jar`, drop-in копия для
+| ID | Находка | Где | Риск | Решение |
+|---|---|---|---|---|
+| D1 | Чтение ZIP-записей Techne-модели через `ZipInputStream.available()`: размер `-1` -> `NegativeArraySizeException`; `available()` == 0 посреди записи -> обрезанные данные; `ParserConfigurationException` глотался («hush») | `TechneModel.loadTechneModel` | Падение/битая модель на части файлов; молча пустая модель | Читать запись целиком через `read(byte[])` в `ByteArrayOutputStream`, лимит 16 МиБ/запись; ошибка парсера -> `ModelFormatException` |
+| D2 | OBJ-загрузчик: `null`-группа в списке после пустого файла; статические общие `Matcher` (непотокобезопасно); сырые `IndexOutOfBoundsException` на индексах граней; относительные (отрицательные) индексы OBJ отклонялись; 4-компонентные `v`/`vn` молча отбрасывались со сдвигом индексов; форматы `.5`, `1e3` отклонялись паттернами | `WavefrontObject`, `Face` | NPE при рендере; порча геометрии; падения на валидных OBJ | Null-guard группы; локальные matcher'ы; `resolveIndex` с относительными индексами и `ModelFormatException` с номером строки; поддержка `w` у вершин и научных/сокращённых чисел |
+| D3 | Парсинг AccessTransformer: строка из одного токена -> `IndexOutOfBoundsException`; сплит по одиночному пробелу без `omitEmptyStrings` -> двойные пробелы/табы создавали правила с пустым именем класса | `AccessTransformer.processATFile` | Падение запуска или молча потерянное правило AT | `Splitter.onPattern("\\s+")` + проверка числа частей 2..3 с понятной ошибкой |
+| D4 | SRG-remapper: пустые строки -> AIOOBE на `parts[0]`; укороченные строки -> AIOOBE в parse*; отсутствующий ресурс -> NPE; карты оставались `null` при IOException | `FMLDeobfuscatingRemapper` | Падение запуска на битом/неполном SRG | Единый `loadSrgData` с проверками длины и предупреждением; null-stream -> IOException с логом; карты инициализируются до чтения |
+| D5 | Реестр сущностей: NPE в логах `validateAndClaimId` без активного мода; перегрузка с цветами яиц отбрасывала скомпенсированный id; `addSpawn`/`removeSpawn` по имени NPE на неизвестной сущности; голый `RuntimeException` без сообщения при дублирующем id жителя; NPE в `getVillageComponent` без обработчика | `EntityRegistry`, `VillagerRegistry` | Падения при регистрации вне контекста мода; рассинхрон id | Null-safe `activeModIdForLog`; использовать возвращаемый `realId`; guard'ы неизвестных имён/обработчиков; сообщения в исключениях |
+| D6 | ChunkManager: `tickets.get(world)` NPE до загрузки мира (`requestTicket`, `releaseTicket`, `forceChunk` и др.); `forcedChunks.get(...)` NPE в `forceChunk`/`unforceChunk`; непроверенный ordinal типа тикета из `forcedchunks.dat` -> AIOOBE при загрузке мира | `ForgeChunkManager` | Падение при запросе тикета до загрузки мира; падение загрузки мира на повреждённом сейве | `getTickets(world)` создаёт запись по требованию; null-guard'ы `forcedChunks`; валидация ordinal с предупреждением и пропуском тикета |
+| D7 | `ZipperUtil.zip`: `res.close()` в `finally` -> NPE, маскирующий исходную ошибку; `listFiles()` мог вернуть `null` | `ZipperUtil` | Потеря исходной ошибки; утечка потока | Закрывать `zout`/`out` null-safe в finally; пропускать непрочитаемые каталоги с предупреждением |
+| D8 | SimpleNetwork: пара «установить атрибут цели + записать» неатомарна между потоками — пакет мог уйти не тому игроку/в не то измерение; один класс обработчика на два сообщения -> «Duplicate handler name» от Netty | `SimpleNetworkWrapper` | Сообщение чужому получателю; падение регистрации обработчика | Синхронизация set+write на карте каналов; имя обработчика `класс#дискриминатор` |
+| D9 | Off-by-one в `GuiModList.selectModIndex`: `var1<=mods.size()` -> `mods.get(size)` | `GuiModList` | `IndexOutOfBoundsException` в GUI списка модов | Условие `var1<mods.size()` |
+| D10 | `ModClassLoader.addModAPITransformer` брал последний трансформер из списка как ModAPITransformer | `ModClassLoader` | `ClassCastException` или инициализация чужого трансформера при повторной регистрации | Искать по `instanceof`, иначе `LoaderException` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ComparableVersion` — BigInteger-токены (переполнения нет), консистентные
+  `equals`/`hashCode` по канонической форме.
+* `EventBus`/`ListenerList` — снимок массива слушателей в `post()` защищает
+  от регистраций во время диспетчеризации; `rebuild`-флаг корректен.
+* `Loader.computeDependencies` — Guava-сплиттеры и проверки частей на месте.
+* Пустые `catch` в переносе ресурсов (`close()` в finally) и предзагрузке
+  классов — идиома, ошибок не маскирует (проверено по местам).
+* `GuiConfigEntries` — парсинг чисел в GUI защищён try/catch и валидаторами.
+* `DefaultArtifactVersion.equals` на основе диапазона/range-семантики —
+  несущая конструкция проверки зависимостей; менять без полного аудита
+  потребителей рискованно, оставлено как есть.
+
+## Версия (v5)
+
+Релиз v5: внутренняя версия `ForgeVersion = 5.0.0.0`, тег и файлы — `v5`
+(`Haswell-Forge-v5.jar`, `Haswell-Forge-v5-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

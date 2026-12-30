@@ -77,6 +77,17 @@ public class ForgeChunkManager
     private static boolean overridesEnabled;
 
     private static Map<World, Multimap<String, Ticket>> tickets = new MapMaker().weakKeys().makeMap();
+
+    private static Multimap<String, Ticket> getTickets(World world)
+    {
+        Multimap<String, Ticket> worldTickets = tickets.get(world);
+        if (worldTickets == null)
+        {
+            worldTickets = ArrayListMultimap.create();
+            tickets.put(world, worldTickets);
+        }
+        return worldTickets;
+    }
     private static Map<String, Integer> ticketConstraints = Maps.newHashMap();
     private static Map<String, Integer> chunkConstraints = Maps.newHashMap();
 
@@ -449,7 +460,13 @@ public class ForgeChunkManager
                 {
                     NBTTagCompound ticket = (NBTTagCompound) tickets.getCompoundTagAt(j);
                     modId = ticket.hasKey("ModId") ? ticket.getString("ModId") : modId;
-                    Type type = Type.values()[ticket.getByte("Type")];
+                    byte typeOrdinal = ticket.getByte("Type");
+                    if (typeOrdinal < 0 || typeOrdinal >= Type.values().length)
+                    {
+                        FMLLog.warning("Found a chunkloading ticket with invalid type %d for mod %s - it will be removed from the world save", typeOrdinal, modId);
+                        continue;
+                    }
+                    Type type = Type.values()[typeOrdinal];
                     //byte ticketChunkDepth = ticket.getByte("ChunkListDepth");
                     Ticket tick = new Ticket(modId, type, world);
                     if (ticket.hasKey("ModData"))
@@ -592,7 +609,7 @@ public class ForgeChunkManager
         {
             String modId = container.getModId();
             int allowedCount = getMaxTicketLengthFor(modId);
-            return allowedCount - tickets.get(world).get(modId).size();
+            return allowedCount - getTickets(world).get(modId).size();
         }
         else
         {
@@ -638,7 +655,7 @@ public class ForgeChunkManager
         }
         Ticket ticket = new Ticket(mc.getModId(),type,world,player);
         playerTickets.put(player, ticket);
-        tickets.get(world).put("Forge", ticket);
+        getTickets(world).put("Forge", ticket);
         return ticket;
     }
     /**
@@ -666,7 +683,7 @@ public class ForgeChunkManager
 
         int allowedCount = getMaxTicketLengthFor(modId);
 
-        if (tickets.get(world).get(modId).size() >= allowedCount)
+        if (getTickets(world).get(modId).size() >= allowedCount)
         {
             if (!warnedMods.contains(modId))
             {
@@ -676,7 +693,7 @@ public class ForgeChunkManager
             return null;
         }
         Ticket ticket = new Ticket(modId, type, world);
-        tickets.get(world).put(modId, ticket);
+        getTickets(world).put(modId, ticket);
 
         return ticket;
     }
@@ -692,7 +709,7 @@ public class ForgeChunkManager
         {
             return;
         }
-        if (ticket.isPlayerTicket() ? !playerTickets.containsValue(ticket) : !tickets.get(ticket.world).containsEntry(ticket.modId, ticket))
+        if (ticket.isPlayerTicket() ? !playerTickets.containsValue(ticket) : !getTickets(ticket.world).containsEntry(ticket.modId, ticket))
         {
             return;
         }
@@ -706,11 +723,11 @@ public class ForgeChunkManager
         if (ticket.isPlayerTicket())
         {
             playerTickets.remove(ticket.player, ticket);
-            tickets.get(ticket.world).remove("Forge",ticket);
+            getTickets(ticket.world).remove("Forge",ticket);
         }
         else
         {
-            tickets.get(ticket.world).remove(ticket.modId, ticket);
+            getTickets(ticket.world).remove(ticket.modId, ticket);
         }
     }
 
@@ -732,7 +749,7 @@ public class ForgeChunkManager
         {
             throw new RuntimeException("Attempted to use an entity ticket to force a chunk, without an entity");
         }
-        if (ticket.isPlayerTicket() ? !playerTickets.containsValue(ticket) : !tickets.get(ticket.world).containsEntry(ticket.modId, ticket))
+        if (ticket.isPlayerTicket() ? !playerTickets.containsValue(ticket) : !getTickets(ticket.world).containsEntry(ticket.modId, ticket))
         {
             FMLLog.severe("The mod %s attempted to force load a chunk with an invalid ticket. This is not permitted.", ticket.modId);
             return;
@@ -740,7 +757,13 @@ public class ForgeChunkManager
         ticket.requestedChunks.add(chunk);
         MinecraftForge.EVENT_BUS.post(new ForceChunkEvent(ticket, chunk));
 
-        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> newMap = ImmutableSetMultimap.<ChunkCoordIntPair,Ticket>builder().putAll(forcedChunks.get(ticket.world)).put(chunk, ticket).build();
+        ImmutableSetMultimap.Builder<ChunkCoordIntPair, Ticket> forcedBuilder = ImmutableSetMultimap.builder();
+        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingForcedChunks = forcedChunks.get(ticket.world);
+        if (existingForcedChunks != null)
+        {
+            forcedBuilder.putAll(existingForcedChunks);
+        }
+        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> newMap = forcedBuilder.put(chunk, ticket).build();
         forcedChunks.put(ticket.world, newMap);
         if (ticket.maxDepth > 0 && ticket.requestedChunks.size() > ticket.maxDepth)
         {
@@ -780,7 +803,12 @@ public class ForgeChunkManager
         }
         ticket.requestedChunks.remove(chunk);
         MinecraftForge.EVENT_BUS.post(new UnforceChunkEvent(ticket, chunk));
-        LinkedHashMultimap<ChunkCoordIntPair, Ticket> copy = LinkedHashMultimap.create(forcedChunks.get(ticket.world));
+        LinkedHashMultimap<ChunkCoordIntPair, Ticket> copy = LinkedHashMultimap.create();
+        ImmutableSetMultimap<ChunkCoordIntPair, Ticket> existingForcedChunks = forcedChunks.get(ticket.world);
+        if (existingForcedChunks != null)
+        {
+            copy.putAll(existingForcedChunks);
+        }
         copy.remove(chunk, ticket);
         ImmutableSetMultimap<ChunkCoordIntPair, Ticket> newMap = ImmutableSetMultimap.copyOf(copy);
         forcedChunks.put(ticket.world,newMap);

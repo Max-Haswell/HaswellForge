@@ -138,8 +138,8 @@ public class AccessTransformer implements IClassTransformer
                 {
                     return true;
                 }
-                List<String> parts = Lists.newArrayList(Splitter.on(" ").trimResults().split(line));
-                if (parts.size()>3)
+                List<String> parts = Lists.newArrayList(Splitter.onPattern("\\s+").omitEmptyStrings().trimResults().split(line));
+                if (parts.size()>3 || parts.size()<2)
                 {
                     throw new RuntimeException("Invalid config file line "+ input);
                 }

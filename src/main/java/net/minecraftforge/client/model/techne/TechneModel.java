@@ -2,6 +2,7 @@ package net.minecraftforge.client.model.techne;
 
 import java.awt.Dimension;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -46,6 +47,7 @@ public class TechneModel extends ModelBase implements IModelCustom {
     
     private String fileName;
     private Map<String, byte[]> zipContents = new HashMap<String, byte[]>();
+    private static final int MAX_ZIP_ENTRY_BYTES = 16 * 1024 * 1024;
     
     private Map<String, ModelRenderer> parts = new LinkedHashMap<String, ModelRenderer>();
     private String texture = null;
@@ -77,14 +79,22 @@ public class TechneModel extends ModelBase implements IModelCustom {
             ZipEntry entry;
             while ((entry = zipInput.getNextEntry()) != null)
             {
-                byte[] data = new byte[(int) entry.getSize()];
-                // For some reason, using read(byte[]) makes reading stall upon reaching a 0x1E byte
-                int i = 0;
-                while (zipInput.available() > 0 && i < data.length)
+                // Read the entry to completion: entry.getSize() is -1 when the
+                // size is only known after reading (data descriptor), and
+                // ZipInputStream.available() is not a reliable end-of-entry
+                // signal - it can report 0 in the middle of an entry.
+                ByteArrayOutputStream data = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = zipInput.read(buffer)) != -1)
                 {
-                    data[i++] = (byte)zipInput.read();
+                    data.write(buffer, 0, count);
+                    if (data.size() > MAX_ZIP_ENTRY_BYTES)
+                    {
+                        throw new ModelFormatException("Model " + fileName + " entry '" + entry.getName() + "' is too large");
+                    }
                 }
-                zipContents.put(entry.getName(), data);
+                zipContents.put(entry.getName(), data.toByteArray());
             }
             
             byte[] modelXml = zipContents.get("model.xml");
@@ -252,7 +262,7 @@ public class TechneModel extends ModelBase implements IModelCustom {
         }
         catch (ParserConfigurationException e)
         {
-            // hush
+            throw new ModelFormatException("Model " + fileName + " could not be parsed", e);
         }
         catch (SAXException e)
         {

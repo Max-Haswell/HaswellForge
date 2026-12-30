@@ -89,9 +89,15 @@ public class ModClassLoader extends URLClassLoader
     public ModAPITransformer addModAPITransformer(ASMDataTable dataTable)
     {
         mainClassLoader.registerTransformer("cpw.mods.fml.common.asm.transformers.ModAPITransformer");
-        List<IClassTransformer> transformers = mainClassLoader.getTransformers();
-        ModAPITransformer modAPI = (ModAPITransformer) transformers.get(transformers.size()-1);
-        modAPI.initTable(dataTable);
-        return modAPI;
+        for (IClassTransformer transformer : mainClassLoader.getTransformers())
+        {
+            if (transformer instanceof ModAPITransformer)
+            {
+                ModAPITransformer modAPI = (ModAPITransformer) transformer;
+                modAPI.initTable(dataTable);
+                return modAPI;
+            }
+        }
+        throw new LoaderException("ModAPITransformer was not found after registration");
     }
 }

@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
@@ -26,18 +25,16 @@ import cpw.mods.fml.relauncher.SideOnly;
  */
 public class WavefrontObject implements IModelCustom
 {
-    private static Pattern vertexPattern = Pattern.compile("(v( (\\-){0,1}\\d+(\\.\\d+)?){3,4} *\\n)|(v( (\\-){0,1}\\d+(\\.\\d+)?){3,4} *$)");
-    private static Pattern vertexNormalPattern = Pattern.compile("(vn( (\\-){0,1}\\d+(\\.\\d+)?){3,4} *\\n)|(vn( (\\-){0,1}\\d+(\\.\\d+)?){3,4} *$)");
-    private static Pattern textureCoordinatePattern = Pattern.compile("(vt( (\\-){0,1}\\d+\\.\\d+){2,3} *\\n)|(vt( (\\-){0,1}\\d+(\\.\\d+)?){2,3} *$)");
-    private static Pattern face_V_VT_VN_Pattern = Pattern.compile("(f( \\d+/\\d+/\\d+){3,4} *\\n)|(f( \\d+/\\d+/\\d+){3,4} *$)");
-    private static Pattern face_V_VT_Pattern = Pattern.compile("(f( \\d+/\\d+){3,4} *\\n)|(f( \\d+/\\d+){3,4} *$)");
-    private static Pattern face_V_VN_Pattern = Pattern.compile("(f( \\d+//\\d+){3,4} *\\n)|(f( \\d+//\\d+){3,4} *$)");
-    private static Pattern face_V_Pattern = Pattern.compile("(f( \\d+){3,4} *\\n)|(f( \\d+){3,4} *$)");
+    private static final String FLOAT_PATTERN = "-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?";
+    private static final String INDEX_PATTERN = "-?\\d+";
+    private static Pattern vertexPattern = Pattern.compile("(v( " + FLOAT_PATTERN + "){3,4} *\\n)|(v( " + FLOAT_PATTERN + "){3,4} *$)");
+    private static Pattern vertexNormalPattern = Pattern.compile("(vn( " + FLOAT_PATTERN + "){3,4} *\\n)|(vn( " + FLOAT_PATTERN + "){3,4} *$)");
+    private static Pattern textureCoordinatePattern = Pattern.compile("(vt( " + FLOAT_PATTERN + "){2,3} *\\n)|(vt( " + FLOAT_PATTERN + "){2,3} *$)");
+    private static Pattern face_V_VT_VN_Pattern = Pattern.compile("(f( " + INDEX_PATTERN + "/" + INDEX_PATTERN + "/" + INDEX_PATTERN + "){3,4} *\\n)|(f( " + INDEX_PATTERN + "/" + INDEX_PATTERN + "/" + INDEX_PATTERN + "){3,4} *$)");
+    private static Pattern face_V_VT_Pattern = Pattern.compile("(f( " + INDEX_PATTERN + "/" + INDEX_PATTERN + "){3,4} *\\n)|(f( " + INDEX_PATTERN + "/" + INDEX_PATTERN + "){3,4} *$)");
+    private static Pattern face_V_VN_Pattern = Pattern.compile("(f( " + INDEX_PATTERN + "//" + INDEX_PATTERN + "){3,4} *\\n)|(f( " + INDEX_PATTERN + "//" + INDEX_PATTERN + "){3,4} *$)");
+    private static Pattern face_V_Pattern = Pattern.compile("(f( " + INDEX_PATTERN + "){3,4} *\\n)|(f( " + INDEX_PATTERN + "){3,4} *$)");
     private static Pattern groupObjectPattern = Pattern.compile("([go]( [\\w\\d\\.]+) *\\n)|([go]( [\\w\\d\\.]+) *$)");
-
-    private static Matcher vertexMatcher, vertexNormalMatcher, textureCoordinateMatcher;
-    private static Matcher face_V_VT_VN_Matcher, face_V_VT_Matcher, face_V_VN_Matcher, face_V_Matcher;
-    private static Matcher groupObjectMatcher;
 
     public ArrayList<Vertex> vertices = new ArrayList<Vertex>();
     public ArrayList<Vertex> vertexNormals = new ArrayList<Vertex>();
@@ -142,7 +139,10 @@ public class WavefrontObject implements IModelCustom
                 }
             }
 
-            groupObjects.add(currentGroupObject);
+            if (currentGroupObject != null)
+            {
+                groupObjects.add(currentGroupObject);
+            }
         }
         catch (IOException e)
         {
@@ -152,7 +152,10 @@ public class WavefrontObject implements IModelCustom
         {
             try
             {
-                reader.close();
+                if (reader != null)
+                {
+                    reader.close();
+                }
             }
             catch (IOException e)
             {
@@ -313,6 +316,20 @@ public class WavefrontObject implements IModelCustom
                 {
                     return new Vertex(Float.parseFloat(tokens[0]), Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]));
                 }
+                else if (tokens.length == 4)
+                {
+                    float x = Float.parseFloat(tokens[0]);
+                    float y = Float.parseFloat(tokens[1]);
+                    float z = Float.parseFloat(tokens[2]);
+                    float w = Float.parseFloat(tokens[3]);
+                    if (w != 0.0f)
+                    {
+                        x /= w;
+                        y /= w;
+                        z /= w;
+                    }
+                    return new Vertex(x, y, z);
+                }
             }
             catch (NumberFormatException e)
             {
@@ -338,7 +355,7 @@ public class WavefrontObject implements IModelCustom
 
             try
             {
-                if (tokens.length == 3)
+                if (tokens.length == 3 || tokens.length == 4)
                     return new Vertex(Float.parseFloat(tokens[0]), Float.parseFloat(tokens[1]), Float.parseFloat(tokens[2]));
             }
             catch (NumberFormatException e)
@@ -381,6 +398,30 @@ public class WavefrontObject implements IModelCustom
         }
 
         return textureCoordinate;
+    }
+
+    private int resolveIndex(String token, int listSize, int lineCount, String what) throws ModelFormatException
+    {
+        int index;
+        try
+        {
+            index = Integer.parseInt(token);
+        }
+        catch (NumberFormatException e)
+        {
+            throw new ModelFormatException(String.format("Invalid %s index '%s' at line %d in file '%s'", what, token, lineCount, fileName), e);
+        }
+        if (index == 0)
+        {
+            throw new ModelFormatException(String.format("Invalid %s index 0 at line %d in file '%s'", what, lineCount, fileName));
+        }
+        // OBJ indices are 1-based; negative values count back from the most recently defined entry
+        int resolved = index > 0 ? index - 1 : listSize + index;
+        if (resolved < 0 || resolved >= listSize)
+        {
+            throw new ModelFormatException(String.format("%s index %d out of range (1..%d) at line %d in file '%s'", what, index, listSize, lineCount, fileName));
+        }
+        return resolved;
     }
 
     private Face parseFace(String line, int lineCount) throws ModelFormatException
@@ -429,9 +470,9 @@ public class WavefrontObject implements IModelCustom
                 {
                     subTokens = tokens[i].split("/");
 
-                    face.vertices[i] = vertices.get(Integer.parseInt(subTokens[0]) - 1);
-                    face.textureCoordinates[i] = textureCoordinates.get(Integer.parseInt(subTokens[1]) - 1);
-                    face.vertexNormals[i] = vertexNormals.get(Integer.parseInt(subTokens[2]) - 1);
+                    face.vertices[i] = vertices.get(resolveIndex(subTokens[0], vertices.size(), lineCount, "vertex"));
+                    face.textureCoordinates[i] = textureCoordinates.get(resolveIndex(subTokens[1], textureCoordinates.size(), lineCount, "texture coordinate"));
+                    face.vertexNormals[i] = vertexNormals.get(resolveIndex(subTokens[2], vertexNormals.size(), lineCount, "vertex normal"));
                 }
 
                 face.faceNormal = face.calculateFaceNormal();
@@ -446,8 +487,8 @@ public class WavefrontObject implements IModelCustom
                 {
                     subTokens = tokens[i].split("/");
 
-                    face.vertices[i] = vertices.get(Integer.parseInt(subTokens[0]) - 1);
-                    face.textureCoordinates[i] = textureCoordinates.get(Integer.parseInt(subTokens[1]) - 1);
+                    face.vertices[i] = vertices.get(resolveIndex(subTokens[0], vertices.size(), lineCount, "vertex"));
+                    face.textureCoordinates[i] = textureCoordinates.get(resolveIndex(subTokens[1], textureCoordinates.size(), lineCount, "texture coordinate"));
                 }
 
                 face.faceNormal = face.calculateFaceNormal();
@@ -462,8 +503,8 @@ public class WavefrontObject implements IModelCustom
                 {
                     subTokens = tokens[i].split("//");
 
-                    face.vertices[i] = vertices.get(Integer.parseInt(subTokens[0]) - 1);
-                    face.vertexNormals[i] = vertexNormals.get(Integer.parseInt(subTokens[1]) - 1);
+                    face.vertices[i] = vertices.get(resolveIndex(subTokens[0], vertices.size(), lineCount, "vertex"));
+                    face.vertexNormals[i] = vertexNormals.get(resolveIndex(subTokens[1], vertexNormals.size(), lineCount, "vertex normal"));
                 }
 
                 face.faceNormal = face.calculateFaceNormal();
@@ -475,7 +516,7 @@ public class WavefrontObject implements IModelCustom
 
                 for (int i = 0; i < tokens.length; ++i)
                 {
-                    face.vertices[i] = vertices.get(Integer.parseInt(tokens[i]) - 1);
+                    face.vertices[i] = vertices.get(resolveIndex(tokens[i], vertices.size(), lineCount, "vertex"));
                 }
 
                 face.faceNormal = face.calculateFaceNormal();
@@ -521,13 +562,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidVertexLine(String line)
     {
-        if (vertexMatcher != null)
-        {
-            vertexMatcher.reset();
-        }
-
-        vertexMatcher = vertexPattern.matcher(line);
-        return vertexMatcher.matches();
+        return vertexPattern.matcher(line).matches();
     }
 
     /***
@@ -537,13 +572,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidVertexNormalLine(String line)
     {
-        if (vertexNormalMatcher != null)
-        {
-            vertexNormalMatcher.reset();
-        }
-
-        vertexNormalMatcher = vertexNormalPattern.matcher(line);
-        return vertexNormalMatcher.matches();
+        return vertexNormalPattern.matcher(line).matches();
     }
 
     /***
@@ -553,13 +582,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidTextureCoordinateLine(String line)
     {
-        if (textureCoordinateMatcher != null)
-        {
-            textureCoordinateMatcher.reset();
-        }
-
-        textureCoordinateMatcher = textureCoordinatePattern.matcher(line);
-        return textureCoordinateMatcher.matches();
+        return textureCoordinatePattern.matcher(line).matches();
     }
 
     /***
@@ -569,13 +592,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidFace_V_VT_VN_Line(String line)
     {
-        if (face_V_VT_VN_Matcher != null)
-        {
-            face_V_VT_VN_Matcher.reset();
-        }
-
-        face_V_VT_VN_Matcher = face_V_VT_VN_Pattern.matcher(line);
-        return face_V_VT_VN_Matcher.matches();
+        return face_V_VT_VN_Pattern.matcher(line).matches();
     }
 
     /***
@@ -585,13 +602,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidFace_V_VT_Line(String line)
     {
-        if (face_V_VT_Matcher != null)
-        {
-            face_V_VT_Matcher.reset();
-        }
-
-        face_V_VT_Matcher = face_V_VT_Pattern.matcher(line);
-        return face_V_VT_Matcher.matches();
+        return face_V_VT_Pattern.matcher(line).matches();
     }
 
     /***
@@ -601,13 +612,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidFace_V_VN_Line(String line)
     {
-        if (face_V_VN_Matcher != null)
-        {
-            face_V_VN_Matcher.reset();
-        }
-
-        face_V_VN_Matcher = face_V_VN_Pattern.matcher(line);
-        return face_V_VN_Matcher.matches();
+        return face_V_VN_Pattern.matcher(line).matches();
     }
 
     /***
@@ -617,13 +622,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidFace_V_Line(String line)
     {
-        if (face_V_Matcher != null)
-        {
-            face_V_Matcher.reset();
-        }
-
-        face_V_Matcher = face_V_Pattern.matcher(line);
-        return face_V_Matcher.matches();
+        return face_V_Pattern.matcher(line).matches();
     }
 
     /***
@@ -643,13 +642,7 @@ public class WavefrontObject implements IModelCustom
      */
     private static boolean isValidGroupObjectLine(String line)
     {
-        if (groupObjectMatcher != null)
-        {
-            groupObjectMatcher.reset();
-        }
-
-        groupObjectMatcher = groupObjectPattern.matcher(line);
-        return groupObjectMatcher.matches();
+        return groupObjectPattern.matcher(line).matches();
     }
 
     @Override

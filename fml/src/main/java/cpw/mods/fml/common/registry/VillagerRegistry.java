@@ -122,7 +122,7 @@ public class VillagerRegistry
         if (newVillagerIds.contains(id))
         {
             FMLLog.severe("Attempt to register duplicate villager id %d", id);
-            throw new RuntimeException();
+            throw new RuntimeException(String.format("Attempt to register duplicate villager id %d", id));
         }
         newVillagerIds.add(id);
     }
@@ -217,7 +217,13 @@ public class VillagerRegistry
     public static Object getVillageComponent(StructureVillagePieces.PieceWeight villagePiece, StructureVillagePieces.Start startPiece, @SuppressWarnings("rawtypes") List pieces, Random random,
             int p1, int p2, int p3, int p4, int p5)
     {
-        return instance().villageCreationHandlers.get(villagePiece.villagePieceClass).buildComponent(villagePiece, startPiece, pieces, random, p1, p2, p3, p4, p5);
+        IVillageCreationHandler handler = instance().villageCreationHandlers.get(villagePiece.villagePieceClass);
+        if (handler == null)
+        {
+            FMLLog.warning("No village creation handler registered for piece class %s", villagePiece.villagePieceClass);
+            return null;
+        }
+        return handler.buildComponent(villagePiece, startPiece, pieces, random, p1, p2, p3, p4, p5);
     }
 
 

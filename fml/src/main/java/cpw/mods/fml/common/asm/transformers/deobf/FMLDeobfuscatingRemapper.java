@@ -72,34 +72,15 @@ public class FMLDeobfuscatingRemapper extends Remapper {
 
     public void setupLoadOnly(String deobfFileName, boolean loadAll)
     {
+        rawMethodMaps = Maps.newHashMap();
+        rawFieldMaps = Maps.newHashMap();
         try
         {
             File mapData = new File(deobfFileName);
             LZMAInputSupplier zis = new LZMAInputSupplier(new FileInputStream(mapData));
             CharSource srgSource = zis.asCharSource(Charsets.UTF_8);
             List<String> srgList = srgSource.readLines();
-            rawMethodMaps = Maps.newHashMap();
-            rawFieldMaps = Maps.newHashMap();
-            Builder<String, String> builder = ImmutableBiMap.<String,String>builder();
-            Splitter splitter = Splitter.on(CharMatcher.anyOf(": ")).omitEmptyStrings().trimResults();
-            for (String line : srgList)
-            {
-                String[] parts = Iterables.toArray(splitter.split(line),String.class);
-                String typ = parts[0];
-                if ("CL".equals(typ))
-                {
-                    parseClass(builder, parts);
-                }
-                else if ("MD".equals(typ) && loadAll)
-                {
-                    parseMethod(parts);
-                }
-                else if ("FD".equals(typ) && loadAll)
-                {
-                    parseField(parts);
-                }
-            }
-            classNameBiMap = builder.build();
+            loadSrgData(srgList, loadAll);
         }
         catch (IOException ioe)
         {
@@ -112,34 +93,19 @@ public class FMLDeobfuscatingRemapper extends Remapper {
     public void setup(File mcDir, LaunchClassLoader classLoader, String deobfFileName)
     {
         this.classLoader = classLoader;
+        rawMethodMaps = Maps.newHashMap();
+        rawFieldMaps = Maps.newHashMap();
         try
         {
             InputStream classData = getClass().getResourceAsStream(deobfFileName);
+            if (classData == null)
+            {
+                throw new IOException("Deobfuscation data resource not found: " + deobfFileName);
+            }
             LZMAInputSupplier zis = new LZMAInputSupplier(classData);
             CharSource srgSource = zis.asCharSource(Charsets.UTF_8);
             List<String> srgList = srgSource.readLines();
-            rawMethodMaps = Maps.newHashMap();
-            rawFieldMaps = Maps.newHashMap();
-            Builder<String, String> builder = ImmutableBiMap.<String,String>builder();
-            Splitter splitter = Splitter.on(CharMatcher.anyOf(": ")).omitEmptyStrings().trimResults();
-            for (String line : srgList)
-            {
-                String[] parts = Iterables.toArray(splitter.split(line),String.class);
-                String typ = parts[0];
-                if ("CL".equals(typ))
-                {
-                    parseClass(builder, parts);
-                }
-                else if ("MD".equals(typ))
-                {
-                    parseMethod(parts);
-                }
-                else if ("FD".equals(typ))
-                {
-                    parseField(parts);
-                }
-            }
-            classNameBiMap = builder.build();
+            loadSrgData(srgList, true);
         }
         catch (IOException ioe)
         {
@@ -147,6 +113,53 @@ public class FMLDeobfuscatingRemapper extends Remapper {
         }
         methodNameMaps = Maps.newHashMapWithExpectedSize(rawMethodMaps.size());
         fieldNameMaps = Maps.newHashMapWithExpectedSize(rawFieldMaps.size());
+    }
+
+    private void loadSrgData(List<String> srgList, boolean loadAll)
+    {
+        Builder<String, String> builder = ImmutableBiMap.<String,String>builder();
+        Splitter splitter = Splitter.on(CharMatcher.anyOf(": ")).omitEmptyStrings().trimResults();
+        for (String line : srgList)
+        {
+            if (line.trim().length() == 0)
+            {
+                continue;
+            }
+            String[] parts = Iterables.toArray(splitter.split(line),String.class);
+            if (parts.length == 0)
+            {
+                continue;
+            }
+            String typ = parts[0];
+            if ("CL".equals(typ))
+            {
+                if (parts.length < 3)
+                {
+                    FMLRelaunchLog.log(Level.WARN, "Skipping malformed SRG class line: %s", line);
+                    continue;
+                }
+                parseClass(builder, parts);
+            }
+            else if ("MD".equals(typ) && loadAll)
+            {
+                if (parts.length < 4)
+                {
+                    FMLRelaunchLog.log(Level.WARN, "Skipping malformed SRG method line: %s", line);
+                    continue;
+                }
+                parseMethod(parts);
+            }
+            else if ("FD".equals(typ) && loadAll)
+            {
+                if (parts.length < 3)
+                {
+                    FMLRelaunchLog.log(Level.WARN, "Skipping malformed SRG field line: %s", line);
+                    continue;
+                }
+                parseField(parts);
+            }
+        }
+        classNameBiMap = builder.build();
     }
 
     public boolean isRemappedClass(String className)

@@ -289,7 +289,7 @@ public class GuiModList extends GuiScreen
     public void selectModIndex(int var1)
     {
         this.selected=var1;
-        if (var1>=0 && var1<=mods.size()) {
+        if (var1>=0 && var1<mods.size()) {
             this.selectedMod=mods.get(selected);
         } else {
             this.selectedMod=null;

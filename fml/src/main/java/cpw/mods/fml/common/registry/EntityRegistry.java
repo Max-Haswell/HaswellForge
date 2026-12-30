@@ -199,13 +199,19 @@ public class EntityRegistry
         EntityList.addMapping(entityClass, entityName, id);
     }
 
+    private static String activeModIdForLog()
+    {
+        ModContainer activeModContainer = Loader.instance().activeModContainer();
+        return activeModContainer == null ? "unknown" : activeModContainer.getModId();
+    }
+
     private int validateAndClaimId(int id)
     {
         // workaround for broken ML
         int realId = id;
         if (id < Byte.MIN_VALUE)
         {
-            FMLLog.warning("Compensating for modloader out of range compensation by mod : entityId %d for mod %s is now %d", id, Loader.instance().activeModContainer().getModId(), realId);
+            FMLLog.warning("Compensating for modloader out of range compensation by mod : entityId %d for mod %s is now %d", id, activeModIdForLog(), realId);
             realId += 3000;
         }
 
@@ -219,12 +225,12 @@ public class EntityRegistry
         }
         catch (IllegalArgumentException e)
         {
-            FMLLog.log(Level.ERROR, "The entity ID %d for mod %s is not an unsigned byte and may not work", id, Loader.instance().activeModContainer().getModId());
+            FMLLog.log(Level.ERROR, "The entity ID %d for mod %s is not an unsigned byte and may not work", id, activeModIdForLog());
         }
 
         if (!availableIndicies.get(realId))
         {
-            FMLLog.severe("The mod %s has attempted to register an entity ID %d which is already reserved. This could cause severe problems", Loader.instance().activeModContainer().getModId(), id);
+            FMLLog.severe("The mod %s has attempted to register an entity ID %d which is already reserved. This could cause severe problems", activeModIdForLog(), id);
         }
         availableIndicies.clear(realId);
         return realId;
@@ -247,8 +253,8 @@ public class EntityRegistry
             FMLLog.warning("The mod %s tried to register the entity class %s which was already registered - if you wish to override default naming for FML mod entities, register it here first", modId, entityClass);
             return;
         }
-        instance().validateAndClaimId(id);
-        EntityList.addMapping(entityClass, entityName, id, backgroundEggColour, foregroundEggColour);
+        int realId = instance().validateAndClaimId(id);
+        EntityList.addMapping(entityClass, entityName, realId, backgroundEggColour, foregroundEggColour);
     }
 
     public static void addSpawn(Class <? extends EntityLiving > entityClass, int weightedProb, int min, int max, EnumCreatureType typeOfCreature, BiomeGenBase... biomes)
@@ -279,6 +285,12 @@ public class EntityRegistry
     {
         Class <? extends Entity > entityClazz = (Class<? extends Entity>) EntityList.stringToClassMapping.get(entityName);
 
+        if (entityClazz == null)
+        {
+            FMLLog.warning("Unknown entity %s in spawn registration", entityName);
+            return;
+        }
+
         if (EntityLiving.class.isAssignableFrom(entityClazz))
         {
             addSpawn((Class <? extends EntityLiving >) entityClazz, weightedProb, min, max, spawnList, biomes);
@@ -307,6 +319,12 @@ public class EntityRegistry
     public static void removeSpawn(String entityName, EnumCreatureType spawnList, BiomeGenBase... biomes)
     {
         Class <? extends Entity > entityClazz = (Class<? extends Entity>) EntityList.stringToClassMapping.get(entityName);
+
+        if (entityClazz == null)
+        {
+            FMLLog.warning("Unknown entity %s in spawn registration", entityName);
+            return;
+        }
 
         if (EntityLiving.class.isAssignableFrom(entityClazz))
         {

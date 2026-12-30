@@ -29,15 +29,20 @@ public class ZipperUtil {
         Deque<File> queue = new LinkedList<File>();
         queue.push(directory);
         OutputStream out = new FileOutputStream(zipfile);
-        Closeable res = null;
+        ZipOutputStream zout = null;
         try
         {
-            ZipOutputStream zout = new ZipOutputStream(out);
-            res = zout;
+            zout = new ZipOutputStream(out);
             while (!queue.isEmpty())
             {
                 directory = queue.pop();
-                for (File kid : directory.listFiles())
+                File[] kids = directory.listFiles();
+                if (kids == null)
+                {
+                    FMLLog.log(Level.WARN, "Skipping unreadable directory %s while creating archive %s", directory, zipfile);
+                    continue;
+                }
+                for (File kid : kids)
                 {
                     String name = base.relativize(kid.toURI()).getPath();
                     if (kid.isDirectory())
@@ -55,7 +60,17 @@ public class ZipperUtil {
             }
         } finally
         {
-            res.close();
+            try
+            {
+                if (zout != null)
+                {
+                    zout.close();
+                }
+            }
+            finally
+            {
+                out.close();
+            }
         }
     }
 
