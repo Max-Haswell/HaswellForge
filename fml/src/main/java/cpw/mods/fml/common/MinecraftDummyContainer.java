@@ -48,7 +48,7 @@ public class MinecraftDummyContainer extends DummyModContainer
         {
             Class<?> cbr = Class.forName("net.minecraft.client.ClientBrandRetriever", false, getClass().getClassLoader());
             Certificate[] certificates = cbr.getProtectionDomain().getCodeSource().getCertificates();
-            return certificates != null ? certificates[0] : null;
+            return certificates != null && certificates.length > 0 ? certificates[0] : null;
         }
         catch (Exception e){} // Errors don't matter just return null.
         return null;

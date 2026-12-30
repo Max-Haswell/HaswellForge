@@ -22,7 +22,12 @@ public class ListenerList
         // parent needs to be set before resize !
         this.parent = parent;
         extendMasterList(this);
-        resizeLists(maxSize);
+        int size;
+        synchronized (ListenerList.class)
+        {
+            size = maxSize;
+        }
+        resizeLists(size);
     }
 
     private synchronized static void extendMasterList(ListenerList inst)
@@ -33,7 +38,7 @@ public class ListenerList
         allLists = builder.build();
     }
 
-    public static void resize(int max)
+    public synchronized static void resize(int max)
     {
         if (max <= maxSize)
         {
@@ -46,7 +51,7 @@ public class ListenerList
         maxSize = max;
     }
 
-    public void resizeLists(int max)
+    public synchronized void resizeLists(int max)
     {
         if (parent != null)
         {
@@ -82,26 +87,31 @@ public class ListenerList
     {
         for (ListenerList list : allLists)
         {
-            list.lists[id].dispose();
+            list.disposeList(id);
         }
     }
 
-    protected ListenerListInst getInstance(int id)
+    private synchronized void disposeList(int id)
+    {
+        lists[id].dispose();
+    }
+
+    protected synchronized ListenerListInst getInstance(int id)
     {
         return lists[id];
     }
 
-    public IEventListener[] getListeners(int id)
+    public synchronized IEventListener[] getListeners(int id)
     {
         return lists[id].getListeners();
     }
 
-    public void register(int id, EventPriority priority, IEventListener listener)
+    public synchronized void register(int id, EventPriority priority, IEventListener listener)
     {
         lists[id].register(priority, listener);
     }
 
-    public void unregister(int id, IEventListener listener)
+    public synchronized void unregister(int id, IEventListener listener)
     {
         lists[id].unregister(listener);
     }
@@ -132,7 +142,7 @@ public class ListenerList
             }
         }
 
-        public void dispose()
+        public synchronized void dispose()
         {
             for (ArrayList<IEventListener> listeners : priorities)
             {
@@ -158,7 +168,7 @@ public class ListenerList
          * @param priority The Priority to get
          * @return ArrayList containing listeners
          */
-        public ArrayList<IEventListener> getListeners(EventPriority priority)
+        public synchronized ArrayList<IEventListener> getListeners(EventPriority priority)
         {
             ArrayList<IEventListener> ret = new ArrayList<IEventListener>(priorities.get(priority.ordinal()));
             if (parent != null)
@@ -178,13 +188,13 @@ public class ListenerList
          *
          * @return Array containing listeners
          */
-        public IEventListener[] getListeners()
+        public synchronized IEventListener[] getListeners()
         {
             if (shouldRebuild()) buildCache();
             return listeners;
         }
 
-        protected boolean shouldRebuild()
+        protected synchronized boolean shouldRebuild()
         {
             return rebuild || (parent != null && parent.shouldRebuild());
         }
@@ -192,7 +202,7 @@ public class ListenerList
         /**
          * Rebuild the local Array of listeners, returns early if there is no work to do.
          */
-        private void buildCache()
+        private synchronized void buildCache()
         {
             if(parent != null && parent.shouldRebuild())
             {
@@ -213,13 +223,13 @@ public class ListenerList
             rebuild = false;
         }
 
-        public void register(EventPriority priority, IEventListener listener)
+        public synchronized void register(EventPriority priority, IEventListener listener)
         {
             priorities.get(priority.ordinal()).add(listener);
             rebuild = true;
         }
 
-        public void unregister(IEventListener listener)
+        public synchronized void unregister(IEventListener listener)
         {
             for(ArrayList<IEventListener> list : priorities)
             {

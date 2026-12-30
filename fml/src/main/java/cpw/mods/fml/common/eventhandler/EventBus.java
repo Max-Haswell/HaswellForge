@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nonnull;
 
@@ -22,11 +23,11 @@ import cpw.mods.fml.common.ModContainer;
 
 public class EventBus implements IEventExceptionHandler
 {
-    private static int maxID = 0;
+    private static final AtomicInteger maxID = new AtomicInteger(0);
 
     private ConcurrentHashMap<Object, ArrayList<IEventListener>> listeners = new ConcurrentHashMap<Object, ArrayList<IEventListener>>();
     private Map<Object,ModContainer> listenerOwners = new MapMaker().weakKeys().weakValues().makeMap();
-    private final int busID = maxID++;
+    private final int busID = maxID.getAndIncrement();
     private IEventExceptionHandler exceptionHandler;
 
     public EventBus()
@@ -42,7 +43,7 @@ public class EventBus implements IEventExceptionHandler
         exceptionHandler = handler;
     }
 
-    public void register(Object target)
+    public synchronized void register(Object target)
     {
         if (listeners.containsKey(target))
         {
@@ -114,11 +115,11 @@ public class EventBus implements IEventExceptionHandler
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "Failed to register event handler for target %s and event %s", target, eventType);
         }
     }
 
-    public void unregister(Object object)
+    public synchronized void unregister(Object object)
     {
         ArrayList<IEventListener> list = listeners.remove(object);
         if (list == null)

@@ -101,7 +101,10 @@ public class ClassPatchManager {
                     if (!Boolean.parseBoolean(System.getProperty("fml.ignorePatchDiscrepancies","false")))
                     {
                         FMLRelaunchLog.severe("The game is going to exit, because this is a critical error, and it is very improbable that the modded game will work, please obtain clean jar files.");
-                        System.exit(1);
+                        throw new IllegalStateException("Binary patch checksum mismatch for class " + mappedName +
+                            ": expected input checksum " + Integer.toHexString(patch.inputChecksum) +
+                            " but was " + Integer.toHexString(inputChecksum) +
+                            ". Please obtain clean jar files.");
                     }
                     else
                     {

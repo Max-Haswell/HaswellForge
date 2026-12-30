@@ -575,14 +575,23 @@ public class Loader
         if (forcedModFile.exists() && forcedModFile.isFile())
         {
             FMLLog.finer("Found a mod state file %s", forcedModFile.getName());
+            FileReader reader = null;
             try
             {
-                forcedModListProperties.load(new FileReader(forcedModFile));
+                reader = new FileReader(forcedModFile);
+                forcedModListProperties.load(reader);
                 FMLLog.finer("Loaded states for %d mods from file", forcedModListProperties.size());
             }
             catch (Exception e)
             {
                 FMLLog.log(Level.INFO, e, "An error occurred reading the fmlModState.properties file");
+            }
+            finally
+            {
+                if (reader != null)
+                {
+                    try { reader.close(); } catch (IOException e) {}
+                }
             }
         }
         modStates.putAll(Maps.fromProperties(forcedModListProperties));
@@ -1007,16 +1016,34 @@ public class Loader
             mods = ImmutableList.copyOf(localmods);
         }
 
+        FileReader reader = null;
+        FileWriter writer = null;
         try
         {
             Properties props = new Properties();
-            props.load(new FileReader(forcedModFile));
+            if (forcedModFile.exists())
+            {
+                reader = new FileReader(forcedModFile);
+                props.load(reader);
+            }
             props.put(modId, "false");
-            props.store(new FileWriter(forcedModFile), null);
+            writer = new FileWriter(forcedModFile);
+            props.store(writer, null);
         }
         catch (Exception e)
         {
             FMLLog.log(Level.INFO, e, "An error occurred writing the fml mod states file, your disabled change won't persist");
+        }
+        finally
+        {
+            if (reader != null)
+            {
+                try { reader.close(); } catch (IOException e) {}
+            }
+            if (writer != null)
+            {
+                try { writer.close(); } catch (IOException e) {}
+            }
         }
     }
 
@@ -1039,9 +1066,11 @@ public class Loader
         }
         JsonParser parser = new JsonParser();
         JsonElement injectedDeps;
+        FileReader reader = null;
         try
         {
-            injectedDeps = parser.parse(new FileReader(injectedDepFile));
+            reader = new FileReader(injectedDepFile);
+            injectedDeps = parser.parse(reader);
             for (JsonElement el : injectedDeps.getAsJsonArray())
             {
                 JsonObject jo = el.getAsJsonObject();
@@ -1066,6 +1095,13 @@ public class Loader
             FMLLog.getLogger().log(Level.ERROR, "Unable to parse {} - skipping", injectedDepFile);
             FMLLog.getLogger().throwing(Level.ERROR, e);
             return;
+        }
+        finally
+        {
+            if (reader != null)
+            {
+                try { reader.close(); } catch (IOException e) {}
+            }
         }
         FMLLog.getLogger().log(Level.DEBUG, "Loaded {} injected dependencies on modIds: {}", injectedBefore.size(), injectedBefore.keySet());
     }

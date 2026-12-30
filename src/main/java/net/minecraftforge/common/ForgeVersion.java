@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.Locale;
 import java.util.Map;
 
 import com.google.gson.Gson;
@@ -20,8 +21,8 @@ import cpw.mods.fml.common.versioning.DefaultArtifactVersion;
 
 public class ForgeVersion
 {
-    // Haswell-Forge internal version: 1.0.0.0 (release tag/artifact: v1)
-    public static final int majorVersion    = 1;
+    // Haswell-Forge internal version: 2.0.0.0 (release tag/artifact: v2)
+    public static final int majorVersion    = 2;
     public static final int minorVersion    = 0;
     public static final int revisionVersion = 0;
     public static final int buildVersion    = 0;
@@ -66,7 +67,7 @@ public class ForgeVersion
 
     public static String getVersion()
     {
-        return String.format("%d.%d.%d.%d", majorVersion, minorVersion, revisionVersion, buildVersion);
+        return String.format(Locale.ENGLISH, "%d.%d.%d.%d", majorVersion, minorVersion, revisionVersion, buildVersion);
     }
 
     public static enum Status

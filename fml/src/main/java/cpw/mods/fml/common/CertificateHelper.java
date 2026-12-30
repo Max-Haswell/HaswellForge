@@ -78,7 +78,8 @@ public class CertificateHelper {
         try
         {
             MessageDigest digest = MessageDigest.getInstance(algorithm);
-            digest.update(buffer);
+            // duplicate() so the caller's buffer position is not consumed
+            digest.update(buffer.duplicate());
             return hexify(digest.digest());
         }
         catch (Exception e)

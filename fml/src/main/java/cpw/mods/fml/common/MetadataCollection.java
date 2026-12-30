@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.util.Map;
 import org.apache.logging.log4j.Level;
 
+import com.google.common.base.Charsets;
 import com.google.common.base.Throwables;
 import com.google.common.collect.Maps;
 import com.google.gson.Gson;
@@ -46,7 +47,7 @@ public class MetadataCollection
             return new MetadataCollection();
         }
 
-        InputStreamReader reader = new InputStreamReader(inputStream);
+        InputStreamReader reader = new InputStreamReader(inputStream, Charsets.UTF_8);
         try
         {
             MetadataCollection collection;
@@ -80,11 +81,26 @@ public class MetadataCollection
         {
             throw Throwables.propagate(e);
         }
+        finally
+        {
+            try
+            {
+                reader.close();
+            }
+            catch (IOException e)
+            {
+                // Noise
+            }
+        }
     }
 
 
     private void parseModMetadataList()
     {
+        if (modList == null)
+        {
+            return;
+        }
         for (ModMetadata modMetadata : modList)
         {
             metadatas.put(modMetadata.modId, modMetadata);

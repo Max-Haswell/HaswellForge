@@ -76,7 +76,7 @@ public class FMLProxyPacket extends Packet {
                 if (internalChannel.writeInbound(this))
                 {
                     badPackets.add(this.channel);
-                    if (badPackets.size() % packetCountWarning == 0)
+                    if (packetCountWarning > 0 && badPackets.size() % packetCountWarning == 0)
                     {
                         FMLLog.severe("Detected ongoing potential memory leak. %d packets have leaked. Top offenders", badPackets.size());
                         int i = 0;
@@ -92,12 +92,18 @@ public class FMLProxyPacket extends Packet {
             catch (FMLNetworkException ne)
             {
                 FMLLog.log(Level.ERROR, ne, "There was a network exception handling a packet on channel %s", channel);
-                dispatcher.rejectHandshake(ne.getMessage());
+                if (dispatcher != null)
+                {
+                    dispatcher.rejectHandshake(ne.getMessage());
+                }
             }
             catch (Throwable t)
             {
                 FMLLog.log(Level.ERROR, t, "There was a critical exception handling a packet on channel %s", channel);
-                dispatcher.rejectHandshake("A fatal error has occured, this connection is terminated");
+                if (dispatcher != null)
+                {
+                    dispatcher.rejectHandshake("A fatal error has occured, this connection is terminated");
+                }
             }
         }
     }
@@ -114,14 +120,23 @@ public class FMLProxyPacket extends Packet {
     {
         return netHandler;
     }
+    private byte[] payloadBytes()
+    {
+        // array() only works for heap buffers without offset and ignores readerIndex;
+        // copy the readable region instead so sliced/direct buffers also work.
+        byte[] bytes = new byte[payload.readableBytes()];
+        payload.getBytes(payload.readerIndex(), bytes);
+        return bytes;
+    }
+
     public Packet toC17Packet()
     {
-        return new C17PacketCustomPayload(channel, payload.array());
+        return new C17PacketCustomPayload(channel, payloadBytes());
     }
 
     public Packet toS3FPacket()
     {
-        return new S3FPacketCustomPayload(channel, payload.array());
+        return new S3FPacketCustomPayload(channel, payloadBytes());
     }
 
     public void setTarget(Side target)

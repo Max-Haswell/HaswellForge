@@ -222,13 +222,27 @@ public class FMLModContainer implements ModContainer
             if (getSource().isFile())
             {
                 ZipFile source = new ZipFile(getSource());
-                ZipEntry versionFile = source.getEntry("version.properties");
-                if (versionFile!=null)
+                try
                 {
-                    version = new Properties();
-                    version.load(source.getInputStream(versionFile));
+                    ZipEntry versionFile = source.getEntry("version.properties");
+                    if (versionFile!=null)
+                    {
+                        version = new Properties();
+                        InputStream in = source.getInputStream(versionFile);
+                        try
+                        {
+                            version.load(in);
+                        }
+                        finally
+                        {
+                            in.close();
+                        }
+                    }
                 }
-                source.close();
+                finally
+                {
+                    source.close();
+                }
             }
             else if (getSource().isDirectory())
             {
@@ -237,8 +251,14 @@ public class FMLModContainer implements ModContainer
                 {
                     version = new Properties();
                     FileInputStream fis = new FileInputStream(propsFile);
-                    version.load(fis);
-                    fis.close();
+                    try
+                    {
+                        version.load(fis);
+                    }
+                    finally
+                    {
+                        fis.close();
+                    }
                 }
             }
             return version;

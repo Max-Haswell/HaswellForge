@@ -111,7 +111,7 @@ public class Configuration
             catch (Throwable e)
             {
                 File fileBak = new File(file.getAbsolutePath() + "_" + 
-                        new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date()) + ".errored");
+                        new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ENGLISH).format(new Date()) + ".errored");
                 FMLLog.severe("An exception occurred while loading config file %s. This file will be renamed to %s " +
                 		"and a new config file will be generated.", file.getName(), fileBak.getName());
                 e.printStackTrace();
