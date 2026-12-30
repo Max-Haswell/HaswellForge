@@ -3,6 +3,8 @@ package net.minecraftforge.common.util;
 import java.lang.reflect.*;
 import java.util.*;
 
+import org.apache.logging.log4j.Level;
+
 import cpw.mods.fml.common.FMLLog;
 import net.minecraft.block.BlockPressurePlate.Sensitivity;
 import net.minecraft.block.material.Material;
@@ -129,7 +131,7 @@ public class EnumHelper
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "Failed to setup EnumHelper reflection");
         }
 
         isSetup = true;
@@ -277,7 +279,7 @@ public class EnumHelper
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "Failed to add enum constant %s to %s", enumName, enumType.getName());
             throw new RuntimeException(e.getMessage(), e);
         }
     }

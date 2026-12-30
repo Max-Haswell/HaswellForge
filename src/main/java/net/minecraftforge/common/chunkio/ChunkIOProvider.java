@@ -1,6 +1,9 @@
 package net.minecraftforge.common.chunkio;
 
 
+import org.apache.logging.log4j.Level;
+
+import cpw.mods.fml.common.FMLLog;
 import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.AsynchronousExecutor;
@@ -19,7 +22,7 @@ class ChunkIOProvider implements AsynchronousExecutor.CallBackProvider<QueuedChu
         try {
             data = loader.loadChunk__Async(queuedChunk.world, queuedChunk.x, queuedChunk.z);
         } catch (IOException e) {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "Failed to load chunk %d,%d asynchronously", queuedChunk.x, queuedChunk.z);
         }
 
         if (data != null) {

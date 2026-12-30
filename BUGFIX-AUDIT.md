@@ -275,8 +275,28 @@ VersionChecker) этим изменением не затронута.
 
 Плейсхолдеры `%s`/`%d`, §-коды и буквальные `\n` в длинной подсказке `imAString` сохранены как в оригинале; паритет ключей ru_RU ↔ en_US и плейсхолдеров проверен скриптом (51/51 и 81/81, порядок ключей совпадает).
 
-## Версия (v12)
+## Одиннадцатый аудит (v13): K1–K6
 
-Релиз v12: внутренняя версия `ForgeVersion = 12.0.0.0`, тег и файлы — `v12`
-(`HaswellForge-v12.jar`, `HaswellForge-v12-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| K1 | `addJar` разыменовывал манифест без null-check; `ModAPITransformer.transform` не проверял `basicClass == null` (в отличие от соседних трансформеров) | `ModAccessTransformer`, `ModAPITransformer` | NPE на jar без манифеста (публичный API) / при null-байтах класса с optional-записями | Null-guard'ы манифеста и basicClass |
+| K2 | Счётчик уникальных имён ASM-обёрток `IDs++` — неатомарный инкремент статического int; `createWrapper` — check-then-act на синхронизированной карте | `ASMEventHandler` | При параллельной регистрации хендлеров с разных шин возможны дубли имён сгенерированных классов → LinkageError при defineClass | `AtomicInteger` для счётчика: имена всегда уникальны, остаточная гонка кэша безвредна (лишний класс просто не используется) |
+| K3 | `getAnnotationsFor` возвращал null для контейнера, которого нет в лениво построенном кэше (не добавлен через addContainer или добавлен после первого вызова) | `ASMDataTable` | NPE у вызывающих (ProxyInjector, NetworkModHolder, FMLModContainer) вместо пустой таблицы аннотаций | Возврат пустого `ImmutableSetMultimap` вместо null, как у `getAll` |
+| K4 | Последние runtime-`printStackTrace` вне CLI-тулов: инициализация рефлексии EnumHelper, добавление enum-константы, асинхронная загрузка чанка | `EnumHelper`, `ChunkIOProvider.callStage1` | Ошибки тонули в stderr без контекста и не попадали в лог FML | `FMLLog.log(Level.ERROR, e, ...)` с контекстом (EnumHelper-операция, координаты чанка) |
+| K5 | Сентинел `NULL_EMPTYCONTAINER` (образец пустого ведра) утекал наружу: контейнеры, зарегистрированные вообще без empty-пары, при дренировании возвращали бесплатное ведро; `isBucket` считал их ведрами | `FluidContainerRegistry.drainFluidContainer`, `isBucket` | Дублирование предметов: ведро из любого «полного» контейнера без пары; неверный isBucket для таких контейнеров | Проверки `emptyContainer != NULL_EMPTYCONTAINER` (по образцу уже существующей проверки в registerFluidContainer) |
+| K6 | Имена из сохранённого мира использовались без проверок формы: пустой ключ → StringIndexOutOfBounds на `charAt(0)`; имя без `:` → `substring(1, -1)` | `GameData.injectData`, `GameData` (modsMissing) | Краш загрузки мира с повреждёнными или руками правленными FML-данными вместо пропуска битой записи | Guard'ы `isEmpty` и `colonIdx > 1` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `CoreModManager` — вызывающий `addJar` уже проверяет `getManifest() != null`; guard в самом `addJar` добавлен как защита публичного API.
+* `ASMEventHandler.invoke` — ThreadContext put/remove симметричны (фикс F6).
+* `ASMDataTable.getAll`/`getCandidatesFor` — `HashMultimap.get` не возвращает null.
+* `DeobfuscationTransformer`, `TerminalTransformer`, `ItemStackTransformer` — null-байты и переписывания корректны.
+* `LZMAInputSupplier` — тонкая обёртка, поток принадлежит вызывающему.
+* Прочие `substring`/`charAt` в `GameData` — имена строятся внутри GameData (префикс + modid + `:`), форма гарантирована конструкцией; внешние данные идут только через dataList.
+
+## Версия (v13)
+
+Релиз v13: внутренняя версия `ForgeVersion = 13.0.0.0`, тег и файлы — `v13`
+(`HaswellForge-v13.jar`, `HaswellForge-v13-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

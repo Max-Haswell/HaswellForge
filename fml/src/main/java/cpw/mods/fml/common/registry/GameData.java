@@ -362,7 +362,11 @@ public class GameData {
 
         for (String itemName : itemsToRemove)
         {
-            modsMissing.add(itemName.substring(1, itemName.indexOf(':')));
+            int colonIdx = itemName.indexOf(':');
+            if (colonIdx > 1)
+            {
+                modsMissing.add(itemName.substring(1, colonIdx));
+            }
         }
 
         for (Iterator<String> it = modsMissing.iterator(); it.hasNext(); )
@@ -495,7 +499,7 @@ public class GameData {
                 int newId = entry.getValue();
 
                 // names starting with 0x1 are blocks, skip if the type isn't handled by this pass
-                if ((itemName.charAt(0) == '\u0001') != isBlock) continue;
+                if (itemName.isEmpty() || (itemName.charAt(0) == '\u0001') != isBlock) continue;
 
                 itemName = itemName.substring(1);
                 int currId = isBlock ? getMain().iBlockRegistry.getId(itemName) : getMain().iItemRegistry.getId(itemName);

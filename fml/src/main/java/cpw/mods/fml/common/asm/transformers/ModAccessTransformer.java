@@ -41,6 +41,10 @@ public class ModAccessTransformer extends AccessTransformer {
     public static void addJar(JarFile jar) throws IOException
     {
         Manifest manifest = jar.getManifest();
+        if (manifest == null)
+        {
+            return;
+        }
         String atList = manifest.getMainAttributes().getValue("FMLAT");
         if (atList == null) return;
         for (String at : atList.split(" "))

@@ -113,7 +113,8 @@ public class ASMDataTable
             }
             containerAnnotationData = mapBuilder.build();
         }
-        return containerAnnotationData.get(container);
+        SetMultimap<String, ASMData> result = containerAnnotationData.get(container);
+        return result != null ? result : ImmutableSetMultimap.of();
     }
 
     public Set<ASMData> getAll(String annotation)

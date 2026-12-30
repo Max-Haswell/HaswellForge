@@ -245,7 +245,7 @@ public abstract class FluidContainerRegistry
         }
 
         FluidContainerData data = containerFluidMap.get(new ContainerKey(container));
-        if (data != null)
+        if (data != null && data.emptyContainer != null && data.emptyContainer != NULL_EMPTYCONTAINER)
         {
             return data.emptyContainer.copy();
         }
@@ -332,7 +332,7 @@ public abstract class FluidContainerRegistry
         }
 
         FluidContainerData data = containerFluidMap.get(new ContainerKey(container));
-        return data != null && data.emptyContainer.isItemEqual(EMPTY_BUCKET);
+        return data != null && data.emptyContainer != NULL_EMPTYCONTAINER && data.emptyContainer.isItemEqual(EMPTY_BUCKET);
     }
 
     public static boolean isContainer(ItemStack container)
