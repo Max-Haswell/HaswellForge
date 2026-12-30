@@ -382,6 +382,14 @@ public class ComparableVersion
 
         version = version.toLowerCase( Locale.ENGLISH );
 
+        // Many mods use a leading 'v' in their version numbers (e.g. "v1.2.3" or just "v1").
+        // Treat that prefix as insignificant so such versions satisfy numeric ranges
+        // and compare equal to their unprefixed form.
+        if ( version.length() > 1 && version.charAt( 0 ) == 'v' && Character.isDigit( version.charAt( 1 ) ) )
+        {
+            version = version.substring( 1 );
+        }
+
         ListItem list = items;
 
         Stack<Item> stack = new Stack<Item>();
