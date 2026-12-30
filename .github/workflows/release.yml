@@ -36,14 +36,14 @@ jobs:
         run: |
           set +e
           status=1
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5 6; do
             ./gradlew --no-daemon --stacktrace packageUniversal 2>&1 | tee build.log
             status=${PIPESTATUS[0]}
             if [ "${status}" -eq 0 ]; then
               break
             fi
-            echo "::warning::Build attempt ${attempt} failed (exit ${status}); retrying in 15s"
-            sleep 15
+            echo "::warning::Build attempt ${attempt} failed (exit ${status}); retrying in 30s"
+            sleep 30
           done
           test "${status}" -eq 0
 
@@ -52,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          grep -E "error:|cannot find symbol|symbol:|location:|FAILED|What went wrong" build.log | head -40 > diag.txt || true
+          grep -E "error:|cannot find symbol|symbol:|location:|FAILED|What went wrong|Caused by:|Failed to download|Could not|Premature|timed out" build.log | head -60 > diag.txt || true
           tail -30 build.log >> diag.txt || true
           { echo "Release build diagnostics (run ${GITHUB_RUN_ID}):"; echo; echo '```'; cat diag.txt; echo '```'; } > issue-body.md
           gh issue create --title "Release build diagnostics (run ${GITHUB_RUN_ID})" --body-file issue-body.md || true
