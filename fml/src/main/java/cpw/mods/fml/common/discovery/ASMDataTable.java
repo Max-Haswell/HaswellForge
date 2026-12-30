@@ -12,6 +12,7 @@
 
 package cpw.mods.fml.common.discovery;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,7 +91,8 @@ public class ASMDataTable
         @Override
         public boolean apply(ASMData data)
         {
-            return container.getSource().equals(data.candidate.getModContainer());
+            File source = container.getSource();
+            return source != null && source.equals(data.candidate.getModContainer());
         }
     }
     private SetMultimap<String, ASMData> globalAnnotationData = HashMultimap.create();

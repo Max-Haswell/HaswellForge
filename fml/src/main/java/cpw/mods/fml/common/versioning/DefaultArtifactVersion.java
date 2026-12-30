@@ -54,6 +54,14 @@ public class DefaultArtifactVersion implements ArtifactVersion
     }
 
     @Override
+    public int hashCode()
+    {
+        // equals() is based on containsVersion(), which requires equal labels,
+        // so a label-based hashCode stays consistent with equals().
+        return label == null ? 0 : label.hashCode();
+    }
+
+    @Override
     public int compareTo(ArtifactVersion o)
     {
         if (unbounded)

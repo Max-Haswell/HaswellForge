@@ -24,6 +24,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ChatComponentText;
 
+import org.apache.logging.log4j.Level;
 import org.lwjgl.input.Keyboard;
 
 import cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry;
@@ -31,6 +32,7 @@ import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
 import cpw.mods.fml.client.event.ConfigChangedEvent.PostConfigChangedEvent;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 
@@ -264,7 +266,7 @@ public class GuiConfig extends GuiScreen
             }
             catch (Throwable e)
             {
-                e.printStackTrace();
+                FMLLog.log(Level.ERROR, e, "An exception occurred while saving config changes for mod %s", modID);
             }
             
             if (flag)

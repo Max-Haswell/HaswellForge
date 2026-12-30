@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.apache.logging.log4j.Level;
 import java.util.TreeMap;
 
 import net.minecraft.client.Minecraft;
@@ -126,8 +127,7 @@ public class GuiConfigEntries extends GuiListExtended
                     }
                     catch (Throwable e)
                     {
-                        FMLLog.severe("There was a critical error instantiating the custom IConfigEntry for config element %s.", configElement.getName());
-                        e.printStackTrace();
+                        FMLLog.log(Level.ERROR, e, "There was a critical error instantiating the custom IConfigEntry for config element %s.", configElement.getName());
                     }
                 else if (configElement.isProperty())
                 {

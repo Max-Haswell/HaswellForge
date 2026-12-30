@@ -51,6 +51,16 @@ public class FMLInjectionData
             {
                 FMLRelaunchLog.log(Level.ERROR, ex, "Could not get FML version information - corrupted installation detected!");
             }
+            finally
+            {
+                try
+                {
+                    stream.close();
+                }
+                catch (IOException ignored)
+                {
+                }
+            }
         }
 
         major = properties.getProperty("fmlbuild.major.number", "missing");

@@ -18,6 +18,10 @@ public final class FileListHelper {
     }
     public static File[] sortFileList(File[] files)
     {
+        if (files == null)
+        {
+            return new File[0];
+        }
         Arrays.sort(files, CaseInsensitiveFileComparator.INSTANCE);
         return files;
     }

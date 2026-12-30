@@ -214,6 +214,7 @@ public class ByteBufUtils {
     public static String getContentDump(ByteBuf buffer)
     {
         int currentLength = buffer.readableBytes();
+        int base = buffer.readerIndex();
         StringBuffer returnString = new StringBuffer((currentLength * 3) + // The
                                                                            // hex
                 (currentLength) + // The ascii
@@ -230,16 +231,16 @@ public class ByteBufUtils {
                 returnString.append('\t');
                 for (j = i - 16; j < i; j++)
                 {
-                    if (buffer.getByte(j) < 0x20 || buffer.getByte(j) > 0x7F)
+                    if (buffer.getByte(base + j) < 0x20 || buffer.getByte(base + j) > 0x7F)
                         returnString.append('.');
                     else
-                        returnString.append((char) buffer.getByte(j));
+                        returnString.append((char) buffer.getByte(base + j));
                 }
                 // Add a linefeed after the string
                 returnString.append("\n");
             }
 
-            returnString.append(Integer.toString((buffer.getByte(i) & 0xF0) >> 4, 16) + Integer.toString((buffer.getByte(i) & 0x0F) >> 0, 16));
+            returnString.append(Integer.toString((buffer.getByte(base + i) & 0xF0) >> 4, 16) + Integer.toString((buffer.getByte(base + i) & 0x0F) >> 0, 16));
             returnString.append(' ');
         }
 
@@ -267,10 +268,10 @@ public class ByteBufUtils {
 
         for (; i >= 0 && j < i; j++)
         {
-            if (buffer.getByte(j) < 0x20 || buffer.getByte(j) > 0x7F)
+            if (buffer.getByte(base + j) < 0x20 || buffer.getByte(base + j) > 0x7F)
                 returnString.append('.');
             else
-                returnString.append((char) buffer.getByte(j));
+                returnString.append((char) buffer.getByte(base + j));
         }
 
         // Finally, tidy it all up with a newline

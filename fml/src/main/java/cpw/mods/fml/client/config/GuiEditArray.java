@@ -19,6 +19,10 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+
+import org.apache.logging.log4j.Level;
+
+import cpw.mods.fml.common.FMLLog;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.EnumChatFormatting;
 
@@ -127,7 +131,7 @@ public class GuiEditArray extends GuiScreen
             }
             catch (Throwable e)
             {
-                e.printStackTrace();
+                FMLLog.log(Level.ERROR, e, "An exception occurred while saving list changes in the config GUI");
             }
             this.mc.displayGuiScreen(this.parentScreen);
         }

@@ -176,8 +176,35 @@ VersionChecker) этим изменением не затронута.
 * `SimpleChannelHandlerWrapper.exceptionCaught` логирует исключение и делегирует в `super` — поведение корректно.
 * `Event.setResult` не проверяет `hasResult()` перед записью — сложившийся контракт API; ужесточение сломает моды.
 
-## Версия (v7)
+## Седьмой аудит (v8): G1–G14
 
-Релиз v7: внутренняя версия `ForgeVersion = 7.0.0.0`, тег и файлы — `v7`
-(`HaswellForge-v7.jar`, `HaswellForge-v7-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| G1 | `addClassEntry` добавлял имя класса в `foundClasses` в слеш-форме (из zip) до замены `/` на `.` | `ModCandidate`; потребитель — `FMLModContainer.clearNegativeCacheFor` | Очистка negative-кэша не срабатывала для jar-модов: классы могли остаться «не найденными» | Нормализация слешей до добавления в множество; guard от null-таблицы |
+| G2 | `sortFileList`: `listFiles()` возвращает null для отсутствующего каталога → NPE в `Arrays.sort` | `FileListHelper` (вызовы из `ModDiscoverer`, `CoreModManager`) | Падение загрузки при отсутствующем каталоге mods | Null → пустой массив |
+| G3 | `parseListFile`: null-поля JSON и записи с <3 частей → NPE/ArrayIndexOutOfBounds на старте | `ModListHelper` | Краш запуска битым файлом списка модов | Проверки полей и длины записи; пропуск с логом |
+| G4 | `equals` на базе `containsVersion`, но `hashCode` — identity от Object | `DefaultArtifactVersion`; используется в HashSet'ах требований | Равные версии не дедуплицировались, `contains` промахивался мимо равных объектов | `hashCode` по метке (equals требует равных меток) |
+| G5 | `getFluidID(Fluid/String)` анбоксил null → NPE для незарегистрированной или альтернативной жидкости | `FluidRegistry` | NPE у мода при запросе ID «чужой» жидкости с тем же именем | Возвращать −1 при отсутствии |
+| G6 | `unregisterDimension` не сбрасывал бит в `dimensionMap` | `DimensionManager` | Утечка ID: `getNextFreeDimId` никогда не переиспользовал освобождённые ID | `dimensionMap.clear(id)` |
+| G7 | Сообщение об ошибке в catch строилось повторным разыменованием провайдера | `DimensionManager.createProviderFor` | Исходное исключение маскировалось новым NPE/IllegalArgument | Безопасное построение сообщения («unknown») |
+| G8 | Предикат разыменовывал `container.getSource()` (у `DummyModContainer` — null) | `ASMDataTable` | NPE при построении карты аннотаций для всех контейнеров | Null-safe сравнение |
+| G9 | `getIntList`/`getDoubleList` молча отбрасывали битые значения; catch вокруг `Boolean.parseBoolean` мёртв | `Property` | Тихая потеря данных конфига без следа в логе | Предупреждение в лог по каждому пропущенному значению; мёртвый catch убран |
+| G10 | `static SIDE = side().name()` — NPE при загрузке класса до настройки стороны; `((String[])value)[1]` без проверки длины | `SideTransformer` | `ExceptionInInitializerError` при раннем использовании; AIOOBE на битых аннотациях | Ленивое определение стороны в `transform`; проверка длины |
+| G11 | Поток `fmlversion.properties` не закрывался | `FMLInjectionData.build` | Утечка файлового дескриптора при старте | Закрытие в `finally` |
+| G12 | `getContentDump` индексировал буфер абсолютными индексами, игнорируя `readerIndex` | `ByteBufUtils` | Неверный дамп или IndexOutOfBounds при диагностике сети | Индексация от `readerIndex` |
+| G13 | Временный бэкап jar удалялся даже при ошибке обработки | `MarkerTransformer.main` (dev-инструмент) | Исходный jar терялся при сбое обработки | Удалять бэкап только при успехе; при ошибке сообщать путь к бэкапу |
+| G14 | Ошибки сохранения из GUI — только `printStackTrace`; в двух местах дублировался `FMLLog.severe` без исключения | `GuiConfig`, `GuiEditArray`, `GuiConfigEntries`, `GuiEditArrayEntries` | Пользователь GUI не видел сбоя сохранения; шум в stderr | Единый `FMLLog.log(Level.ERROR, e, ...)` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `CoreModManager.handleCascadingTweak` не использует переданный `JarFile` — параметр мёртв, но безвреден.
+* `EventSubscriptionTransformer`: молчаливый пропуск при `ClassNotFoundException` родителя — осознанное поведение (шум при рекурсивной загрузке).
+* `NetworkDispatcher`/`FMLHandshakeCodec` — маршрутизация и состояния в порядке (E6/F3).
+* Пустые catch при закрытии потоков в `Loader` находятся в `finally` после уже залогированной основной ошибки — приемлемо.
+* `FMLRelaunchLog.configureLogging` теоретически может вызваться до установки стороны; на практике сторона выставляется раньше первого лога.
+
+## Версия (v8)
+
+Релиз v8: внутренняя версия `ForgeVersion = 8.0.0.0`, тег и файлы — `v8`
+(`HaswellForge-v8.jar`, `HaswellForge-v8-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

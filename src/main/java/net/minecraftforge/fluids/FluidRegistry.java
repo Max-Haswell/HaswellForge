@@ -196,12 +196,18 @@ public abstract class FluidRegistry
 
     public static int getFluidID(Fluid fluid)
     {
-        return fluidIDs.get(fluid);
+        Integer id = fluidIDs.get(fluid);
+        return id == null ? -1 : id;
     }
 
     public static int getFluidID(String fluidName)
     {
-        return fluidIDs.get(getFluid(fluidName));
+        Fluid fluid = getFluid(fluidName);
+        if (fluid == null)
+        {
+            return -1;
+        }
+        return getFluidID(fluid);
     }
 
     @Deprecated //Remove in 1.8.3

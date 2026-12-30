@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 
 import cpw.mods.fml.client.config.GuiConfigEntries.IConfigEntry;
 import cpw.mods.fml.client.config.GuiEditArrayEntries.IArrayEntry;
+import cpw.mods.fml.common.FMLLog;
 
 public class Property
 {
@@ -840,7 +841,10 @@ public class Property
             {
                 nums.add(Integer.parseInt(value));
             }
-            catch (NumberFormatException e){}
+            catch (NumberFormatException e)
+            {
+                FMLLog.warning("Skipping malformed integer value '%s' in config property %s", value, name);
+            }
         }
 
         int[] primitives = new int[nums.size()];
@@ -885,11 +889,7 @@ public class Property
         ArrayList<Boolean> tmp = new ArrayList<Boolean>();
         for (String value : values)
         {
-            try
-            {
-                tmp.add(Boolean.parseBoolean(value));
-            }
-            catch (NumberFormatException e){}
+            tmp.add(Boolean.parseBoolean(value));
         }
 
         boolean[] primitives = new boolean[tmp.size()];
@@ -935,7 +935,10 @@ public class Property
             {
                 tmp.add(Double.parseDouble(value));
             }
-            catch (NumberFormatException e) {}
+            catch (NumberFormatException e)
+            {
+                FMLLog.warning("Skipping malformed decimal value '%s' in config property %s", value, name);
+            }
         }
 
         double[] primitives = new double[tmp.size()];

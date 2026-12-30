@@ -80,14 +80,17 @@ public class ModCandidate
     public void addClassEntry(String name)
     {
         String className = name.substring(0, name.lastIndexOf('.')); // strip the .class
-        foundClasses.add(className);
         className = className.replace('/','.');
+        foundClasses.add(className);
         int pkgIdx = className.lastIndexOf('.');
         if (pkgIdx > -1)
         {
             String pkg = className.substring(0,pkgIdx);
             packages.add(pkg);
-            this.table.registerPackage(this,pkg);
+            if (this.table != null)
+            {
+                this.table.registerPackage(this,pkg);
+            }
         }
     }
 

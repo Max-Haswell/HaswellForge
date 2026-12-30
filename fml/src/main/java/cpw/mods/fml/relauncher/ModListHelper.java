@@ -79,16 +79,26 @@ public class ModListHelper {
             FMLRelaunchLog.log(Level.INFO, e, "Failed to parse modList json file %s.", listFile);
             return;
         }
+        if (modList == null)
+        {
+            FMLRelaunchLog.info("ModList file %s did not contain a valid mod list", listFile);
+            return;
+        }
         visitedFiles.add(f);
         // We visit parents before children, so the additionalMods list is sorted from parent to child
         if (modList.parentList != null)
         {
             parseListFile(modList.parentList);
         }
-        File repoRoot = new File(modList.repositoryRoot);
-        if (!repoRoot.exists())
+        File repoRoot = modList.repositoryRoot != null ? new File(modList.repositoryRoot) : null;
+        if (repoRoot == null || !repoRoot.exists())
         {
             FMLRelaunchLog.info("Failed to find the specified repository root %s", modList.repositoryRoot);
+            return;
+        }
+        if (modList.modRef == null)
+        {
+            FMLRelaunchLog.info("ModList file %s does not contain any mod references", listFile);
             return;
         }
 
@@ -97,6 +107,11 @@ public class ModListHelper {
             StringBuilder fileName = new StringBuilder();
             StringBuilder genericName = new StringBuilder();
             String[] parts = s.split(":");
+            if (parts.length < 3)
+            {
+                FMLRelaunchLog.info("Skipping malformed mod reference %s in modList file %s", s, listFile);
+                continue;
+            }
             fileName.append(parts[0].replace('.', File.separatorChar));
             genericName.append(parts[0]);
             fileName.append(File.separatorChar);

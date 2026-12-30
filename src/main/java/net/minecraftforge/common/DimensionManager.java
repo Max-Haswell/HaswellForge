@@ -134,6 +134,10 @@ public class DimensionManager
             throw new IllegalArgumentException(String.format("Failed to unregister dimension for id %d; No provider registered", id));
         }
         dimensions.remove(id);
+        if (id >= 0)
+        {
+            dimensionMap.clear(id);
+        }
     }
 
     public static boolean isDimensionRegistered(int dim)
@@ -299,8 +303,17 @@ public class DimensionManager
         }
         catch (Exception e)
         {
+            Class<? extends WorldProvider> providerClass = null;
+            try
+            {
+                providerClass = providers.get(getProviderType(dim));
+            }
+            catch (Exception ignored)
+            {
+                // Keep the original exception below unmasked
+            }
             FMLCommonHandler.instance().getFMLLogger().log(Level.ERROR, String.format("An error occured trying to create an instance of WorldProvider %d (%s)",
-                    dim, providers.get(getProviderType(dim)).getSimpleName()),e);
+                    dim, providerClass == null ? "unknown" : providerClass.getSimpleName()),e);
             throw new RuntimeException(e);
         }
     }

@@ -175,18 +175,27 @@ public class MarkerTransformer implements IClassTransformer
             return;
         }
 
+        boolean success = false;
         try
         {
             processJar(temp, orig, trans);
+            success = true;
         }
         catch (IOException e)
         {
             e.printStackTrace();
         }
 
-        if (!temp.delete())
+        if (success)
         {
-            System.out.println("Could not delete temp file: " + temp);
+            if (!temp.delete())
+            {
+                System.out.println("Could not delete temp file: " + temp);
+            }
+        }
+        else
+        {
+            System.out.println("Processing failed - the original jar was moved to: " + temp);
         }
     }
 

@@ -26,11 +26,18 @@ import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
+import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 public class SideTransformer implements IClassTransformer
 {
-    private static String SIDE = FMLLaunchHandler.side().name();
+    // Resolved lazily: this class may be loaded before the launch side is configured,
+    // in which case a static initializer would fail with ExceptionInInitializerError.
+    private static String sideName()
+    {
+        Side side = FMLLaunchHandler.side();
+        return side != null ? side.name() : Side.CLIENT.name();
+    }
     private static final boolean DEBUG = false;
     @Override
     public byte[] transform(String name, String transformedName, byte[] bytes)
@@ -41,20 +48,20 @@ public class SideTransformer implements IClassTransformer
         ClassReader classReader = new ClassReader(bytes);
         classReader.accept(classNode, 0);
 
-        if (remove((List<AnnotationNode>)classNode.visibleAnnotations, SIDE))
+        if (remove((List<AnnotationNode>)classNode.visibleAnnotations, sideName()))
         {
             if (DEBUG)
             {
-                System.out.println(String.format("Attempted to load class %s for invalid side %s", classNode.name, SIDE));
+                System.out.println(String.format("Attempted to load class %s for invalid side %s", classNode.name, sideName()));
             }
-            throw new RuntimeException(String.format("Attempted to load class %s for invalid side %s", classNode.name, SIDE));
+            throw new RuntimeException(String.format("Attempted to load class %s for invalid side %s", classNode.name, sideName()));
         }
 
         Iterator<FieldNode> fields = classNode.fields.iterator();
         while(fields.hasNext())
         {
             FieldNode field = fields.next();
-            if (remove((List<AnnotationNode>)field.visibleAnnotations, SIDE))
+            if (remove((List<AnnotationNode>)field.visibleAnnotations, sideName()))
             {
                 if (DEBUG)
                 {
@@ -67,7 +74,7 @@ public class SideTransformer implements IClassTransformer
         while(methods.hasNext())
         {
             MethodNode method = methods.next();
-            if (remove((List<AnnotationNode>)method.visibleAnnotations, SIDE))
+            if (remove((List<AnnotationNode>)method.visibleAnnotations, sideName()))
             {
                 if (DEBUG)
                 {
@@ -100,7 +107,7 @@ public class SideTransformer implements IClassTransformer
                         Object value = ann.values.get(x+1);
                         if (key instanceof String && key.equals("value"))
                         {
-                            if (value instanceof String[] )
+                            if (value instanceof String[] && ((String[])value).length > 1)
                             {
                                 if (!((String[])value)[1].equals(side))
                                 {
