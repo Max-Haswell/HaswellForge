@@ -102,6 +102,10 @@ public class BiomeDictionary
                     return t;
             }
             Type ret = EnumHelper.addEnum(Type.class, name, new Class[]{Type[].class}, new Object[]{subTypes});
+            if (ret == null)
+            {
+                throw new IllegalArgumentException("Failed to create biome type '" + name + "'");
+            }
             if (ret.ordinal() >= typeInfoList.length)
             {
                 typeInfoList = Arrays.copyOf(typeInfoList, ret.ordinal());

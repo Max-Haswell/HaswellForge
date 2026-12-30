@@ -188,7 +188,11 @@ public class BiomeManager
                 if (t.name().equals(name)) return t;
             }
             
-            BiomeType ret = EnumHelper.addEnum(BiomeType.class, name, BiomeType.class);
+            BiomeType ret = EnumHelper.addEnum(BiomeType.class, name);
+            if (ret == null)
+            {
+                throw new IllegalArgumentException("Failed to create biome type '" + name + "'");
+            }
             
             if (ret.ordinal() >= biomes.length)
             {

@@ -46,13 +46,30 @@ public class DefaultArtifactVersion implements ArtifactVersion
     @Override
     public boolean equals(Object obj)
     {
+        if (!(obj instanceof DefaultArtifactVersion))
+        {
+            return false;
+        }
         return ((DefaultArtifactVersion)obj).containsVersion(this);
     }
 
     @Override
     public int compareTo(ArtifactVersion o)
     {
-        return unbounded ? 0 : this.comparableVersion.compareTo(((DefaultArtifactVersion)o).comparableVersion);
+        if (unbounded)
+        {
+            return 0;
+        }
+        if (!(o instanceof DefaultArtifactVersion))
+        {
+            return 0;
+        }
+        DefaultArtifactVersion otherVersion = (DefaultArtifactVersion)o;
+        if (otherVersion.unbounded || otherVersion.comparableVersion == null || this.comparableVersion == null)
+        {
+            return 1;
+        }
+        return this.comparableVersion.compareTo(otherVersion.comparableVersion);
     }
 
     @Override
@@ -64,7 +81,7 @@ public class DefaultArtifactVersion implements ArtifactVersion
     @Override
     public boolean containsVersion(ArtifactVersion source)
     {
-        if (!source.getLabel().equals(getLabel()))
+        if (source.getLabel() == null ? getLabel() != null : !source.getLabel().equals(getLabel()))
         {
             return false;
         }
@@ -96,7 +113,7 @@ public class DefaultArtifactVersion implements ArtifactVersion
     @Override
     public String toString()
     {
-        return label == null ? comparableVersion.toString() : label + ( unbounded ? "" : "@" + range);
+        return label == null ? getVersionString() : label + ( unbounded ? "" : "@" + range);
     }
 
     public VersionRange getRange()

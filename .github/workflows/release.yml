@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p dist
           REPO_NAME="${GITHUB_REPOSITORY##*/}"
-          UNIVERSAL_JAR="build/distributions/forge-v2-universal.jar"
+          UNIVERSAL_JAR="build/distributions/forge-v3-universal.jar"
           cp "${UNIVERSAL_JAR}" "dist/${REPO_NAME}-${GITHUB_REF_NAME}.jar"
           # Drop-in replacement for GravitLauncher clients, where Forge lives at
           # libraries/net/minecraftforge/forge/1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar

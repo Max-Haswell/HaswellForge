@@ -1,4 +1,4 @@
-Haswell-Forge (форк Minecraft Forge 1.7.10, актуальный релиз: v2, внутренняя версия 2.0.0.0)
+Haswell-Forge (форк Minecraft Forge 1.7.10, актуальный релиз: v3, внутренняя версия 3.0.0.0)
 - Безопасность и внесённые исправления: SECURITY.md, BUGFIX-AUDIT.md
 - Интеграция обновлений в серверное ядро (HaswellCore): CORE-INTEGRATION.md
 

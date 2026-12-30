@@ -664,19 +664,32 @@ public class FMLClientHandler implements IFMLSidedHandler
     {
         return new File(client.mcDataDir, "saves");
     }
+    private static NBTTagCompound readCompressedQuietly(File file) throws Exception
+    {
+        FileInputStream in = new FileInputStream(file);
+        try
+        {
+            return CompressedStreamTools.readCompressed(in);
+        }
+        finally
+        {
+            in.close();
+        }
+    }
+
     public void tryLoadExistingWorld(GuiSelectWorld selectWorldGUI, String dirName, String saveName)
     {
         File dir = new File(getSavesDir(), dirName);
         NBTTagCompound leveldat;
         try
         {
-            leveldat = CompressedStreamTools.readCompressed(new FileInputStream(new File(dir, "level.dat")));
+            leveldat = readCompressedQuietly(new File(dir, "level.dat"));
         }
         catch (Exception e)
         {
             try
             {
-                leveldat = CompressedStreamTools.readCompressed(new FileInputStream(new File(dir, "level.dat_old")));
+                leveldat = readCompressedQuietly(new File(dir, "level.dat_old"));
             }
             catch (Exception e1)
             {

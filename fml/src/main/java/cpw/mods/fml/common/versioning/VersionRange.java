@@ -517,6 +517,10 @@ public class VersionRange
 
     public boolean containsVersion( ArtifactVersion version )
     {
+        if ( restrictions == null )
+        {
+            return false;
+        }
         for ( Restriction restriction : restrictions )
         {
             if ( restriction.containsVersion( version ) )
@@ -529,7 +533,7 @@ public class VersionRange
 
     public boolean hasRestrictions()
     {
-        return !restrictions.isEmpty() && recommendedVersion == null;
+        return restrictions != null && !restrictions.isEmpty() && recommendedVersion == null;
     }
 
     @Override
@@ -565,12 +569,16 @@ public class VersionRange
 
     public boolean isUnboundedAbove()
     {
-        return restrictions.size() == 1 && restrictions.get(0).getUpperBound() == null && !restrictions.get(0).isUpperBoundInclusive();
+        return restrictions != null && restrictions.size() == 1 && restrictions.get(0).getUpperBound() == null && !restrictions.get(0).isUpperBoundInclusive();
     }
 
     public String getLowerBoundString()
     {
-        return restrictions.size() == 1 ? restrictions.get(0).getLowerBound().getVersionString() : "";
+        if (restrictions == null || restrictions.size() != 1 || restrictions.get(0).getLowerBound() == null)
+        {
+            return "";
+        }
+        return restrictions.get(0).getLowerBound().getVersionString();
     }
 
 }

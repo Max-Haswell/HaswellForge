@@ -318,11 +318,27 @@ public class LanguageRegistry
             {
                 String lang = matcher.group(2);
                 FMLLog.fine("Injecting found translation assets for lang %s at %s into language system", lang, currPath);
-                LanguageRegistry.instance().injectLanguage(lang, StringTranslate.parseLangFile(new FileInputStream(file)));
+                FileInputStream langStream = new FileInputStream(file);
+                try
+                {
+                    LanguageRegistry.instance().injectLanguage(lang, StringTranslate.parseLangFile(langStream));
+                }
+                finally
+                {
+                    langStream.close();
+                }
                 // Ensure en_US is available to StringTranslate on the server
                 if ("en_US".equals(lang) && side == Side.SERVER)
                 {
-                    StringTranslate.inject(new FileInputStream(file));
+                    FileInputStream injectStream = new FileInputStream(file);
+                    try
+                    {
+                        StringTranslate.inject(injectStream);
+                    }
+                    finally
+                    {
+                        injectStream.close();
+                    }
                 }
             }
         }

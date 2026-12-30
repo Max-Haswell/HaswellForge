@@ -460,7 +460,11 @@ public class FMLModContainer implements ModContainer
             modClassLoader.clearNegativeCacheFor(candidate.getClassList());
             Class<?> clazz = Class.forName(className, true, modClassLoader);
 
-            Certificate[] certificates = clazz.getProtectionDomain().getCodeSource().getCertificates();
+            Certificate[] certificates = null;
+            if (clazz.getProtectionDomain() != null && clazz.getProtectionDomain().getCodeSource() != null)
+            {
+                certificates = clazz.getProtectionDomain().getCodeSource().getCertificates();
+            }
             int len = 0;
             if (certificates != null)
             {
@@ -469,7 +473,11 @@ public class FMLModContainer implements ModContainer
             Builder<String> certBuilder = ImmutableList.<String>builder();
             for (int i = 0; i < len; i++)
             {
-                certBuilder.add(CertificateHelper.getFingerprint(certificates[i]));
+                String fingerprint = CertificateHelper.getFingerprint(certificates[i]);
+                if (fingerprint != null)
+                {
+                    certBuilder.add(fingerprint);
+                }
             }
 
             ImmutableList<String> certList = certBuilder.build();

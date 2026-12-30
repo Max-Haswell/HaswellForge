@@ -43,3 +43,40 @@
 Релиз v2: внутренняя версия `ForgeVersion = 2.0.0.0`, тег и файлы — `v2`
 (`Haswell-Forge-v2.jar`, `Haswell-Forge-v2-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).
+
+---
+
+# Третий проход аудита (релиз v3)
+
+Проверены зоны, не закрытые в первом и втором проходах: версионирование
+зависимостей модов, кодек простых сообщений сети, оставшиеся потоки
+ввода-вывода, проверка сертификатов при конструкциях модов, парсер
+конфигов, реестры биомов и руд. Находки C1–C9 исправлены, компиляция
+проверена автоматической сборкой релиза v3 в CI.
+
+| # | Находка | Где | Риск | Решение |
+|---|---|---|---|---|
+| C1 | `FileInputStream` для каждого `.lang` в каталоге мода не закрывался (два потока на файл) | `LanguageRegistry.searchDirForLanguages` | Утечка дескрипторов на каждый языковой файл каталоговых модов | Закрытие обоих потоков в `finally` |
+| C2 | `FileInputStream` для `level.dat`/`level.dat_old` не закрывался | `FMLClientHandler.tryLoadExistingWorld` | Утечка хэндла при каждой проверке сейва в списке миров | Хелпер `readCompressedQuietly` с закрытием в `finally` |
+| C3 | `equals` бросал ClassCastException/NPE для чужих типов и null; `containsVersion` падал на null-метке; `compareTo` — на null-сравнимой версии у unbounded-объектов; `toString` мог упасть на null-полях | `DefaultArtifactVersion` | Падения при разрешении зависимостей модов на крайних входных данных (битые `mcmod.info`) | Instanceof/null-guard во всех четырёх методах |
+| C4 | `getLowerBoundString()` падал на null нижней границе диапазона `(,1.0]`; `containsVersion`/`hasRestrictions`/`isUnboundedAbove` падали на null-списке ограничений после `cloneOf()` | `VersionRange` | NPE при разборе диапазонов вида `(,1.0]` и клонированных диапазонов | Null-guard во всех четырёх методах |
+| C5 | Дискриминатор молча обрезался до byte (256 → 0), дубли регистраций перезаписывали друг друга; незарегистрированный класс кодировался дискриминатором 0 по умолчанию у Trove; пустой payload давал невнятный IndexOutOfBounds; Trove-карты не были потокобезопасны при регистрации во время работы сети | `FMLIndexedMessageToMessageCodec` | Тихая отправка пакетов не тому обработчику, порча протокола каналов модов | Проверка диапазона 0–255 и дублей (fail-fast при загрузке мода), явная ошибка для незарегистрированного класса и пустого payload, замена Trove-карт на `ConcurrentHashMap` |
+| C6 | `getCodeSource()` без null-проверки; `null`-отпечаток добавлялся в `ImmutableList` (бросает NPE) | `FMLModContainer.constructMod` (проверка подписи мода) | Падение инициализации мода вместо штатной проверки подписи | Null-guard кодсорса; null-отпечатки пропускаются |
+| C7 | Предупреждение о битой регистрации руды само падало с NPE, если активный мод не определён | `OreDictionary.registerOreImpl` | NPE маскировала исходную проблему регистрации | Null-safe имя активного мода (`<unknown>`) |
+| C8 | `BiomeManager.BiomeType` отсутствовал в `EnumHelper.commonTypes`, а вызов передавал лишний параметр; `addEnum` возвращал `null`, и следующий `ret.ordinal()` падал с NPE — новые типы биомов вообще нельзя было создать | `EnumHelper`, `BiomeManager.BiomeType.getType`, `BiomeDictionary.Type.getType` | NPE у любого мода, регистрирующего собственный тип биома | Тип добавлен в `commonTypes`, вызов исправлен, добавлены null-guard с понятным `IllegalArgumentException` в обоих словарях биомов |
+| C9 | Строка конфига, начинающаяся с `{`, `=` или `:` (битый/руками правленый файл), давала `StringIndexOutOfBoundsException` из `substring(-1, ...)` вместо диагностики с номером строки | `Configuration.load` | Криптичный краш загрузки конфига (файл уезжает в `.errored` без внятной причины) | Явный `RuntimeException` «Malformed config line 'file:line'» при `nameStart == -1` во всех четырёх ветках |
+
+Проверено и сознательно не изменено в третьем проходе:
+
+* **`SplashProgress`** — потоки уже закрываются через `IOUtils.closeQuietly` в `finally`.
+* **`DimensionManager.registerProviderType` / `NetworkRegistry.registerChannel`** — дубли уже отклоняются явно (`false` / `RuntimeException`).
+* **`Property.getInt()`/`getDouble()` без fallback** — парсинг дефолтного значения падает только при ошибке самого мода, задавшего строковый дефолт; это ответственность вызывающего кода.
+* **`FluidRegistry.registerFluid`** — семантика альтернативных жидкостей с одним именем задокументирована; найденные краевые случаи требуют смены публичного поведения реестра.
+* **Семантика `equals` у `DefaultArtifactVersion`** (основанная на `containsVersion`) сохранена — на неё опирается разрешение зависимостей; исправлены только падения на null/чужих типах (C3).
+* **`EnumHelper` через `sun.reflect.ReflectionFactory`** — на современных JDK (21+) глубокая рефлексия может требовать `--add-opens`; клиентский Forge 1.7.10 целевой сборки — JDK 8, а для Java 27 в ядре HaswellCore вопрос решается на стороне ядра (см. `CORE-INTEGRATION.md`).
+
+## Версия (v3)
+
+Релиз v3: внутренняя версия `ForgeVersion = 3.0.0.0`, тег и файлы — `v3`
+(`Haswell-Forge-v3.jar`, `Haswell-Forge-v3-client.jar`, drop-in копия для
+GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

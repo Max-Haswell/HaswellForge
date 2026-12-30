@@ -904,6 +904,10 @@ public class Configuration
                                 case '{':
                                     if (tmpList != null) // allow special characters as part of string lists
                                         break;
+                                    if (nameStart == -1)
+                                    {
+                                        throw new RuntimeException(String.format("Malformed config line '%s:%d'", fileName, lineNum));
+                                    }
                                     name = line.substring(nameStart, nameEnd + 1);
                                     String qualifiedName = ConfigCategory.getQualifiedName(name, currentCat);
 
@@ -934,6 +938,10 @@ public class Configuration
                                 case '=':
                                     if (tmpList != null) // allow special characters as part of string lists
                                         break;
+                                    if (nameStart == -1)
+                                    {
+                                        throw new RuntimeException(String.format("Malformed config line '%s:%d'", fileName, lineNum));
+                                    }
                                     name = line.substring(nameStart, nameEnd + 1);
 
                                     if (currentCat == null)
@@ -951,6 +959,10 @@ public class Configuration
                                 case ':':
                                     if (tmpList != null) // allow special characters as part of string lists
                                         break;
+                                    if (nameStart == -1)
+                                    {
+                                        throw new RuntimeException(String.format("Malformed config line '%s:%d'", fileName, lineNum));
+                                    }
                                     type = Property.Type.tryParse(line.substring(nameStart, nameEnd + 1).charAt(0));
                                     nameStart = nameEnd = -1;
                                     break;
@@ -962,6 +974,10 @@ public class Configuration
                                     }
                                     else if (i + 1 == line.length())
                                     {
+                                        if (nameStart == -1)
+                                        {
+                                            throw new RuntimeException(String.format("Malformed config line '%s:%d'", fileName, lineNum));
+                                        }
                                         name = line.substring(nameStart, nameEnd + 1);
                                         
                                         if (currentCat == null)

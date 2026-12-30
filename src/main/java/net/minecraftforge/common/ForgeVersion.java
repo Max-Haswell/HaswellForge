@@ -21,8 +21,8 @@ import cpw.mods.fml.common.versioning.DefaultArtifactVersion;
 
 public class ForgeVersion
 {
-    // Haswell-Forge internal version: 2.0.0.0 (release tag/artifact: v2)
-    public static final int majorVersion    = 2;
+    // Haswell-Forge internal version: 3.0.0.0 (release tag/artifact: v3)
+    public static final int majorVersion    = 3;
     public static final int minorVersion    = 0;
     public static final int revisionVersion = 0;
     public static final int buildVersion    = 0;
