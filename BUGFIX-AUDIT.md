@@ -75,8 +75,29 @@ GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).
 * **Семантика `equals` у `DefaultArtifactVersion`** (основанная на `containsVersion`) сохранена — на неё опирается разрешение зависимостей; исправлены только падения на null/чужих типах (C3).
 * **`EnumHelper` через `sun.reflect.ReflectionFactory`** — на современных JDK (21+) глубокая рефлексия может требовать `--add-opens`; клиентский Forge 1.7.10 целевой сборки — JDK 8, а для Java 27 в ядре HaswellCore вопрос решается на стороне ядра (см. `CORE-INTEGRATION.md`).
 
-## Версия (v3)
+## Удалено по запросу (v4): автопроверка обновлений Forge
 
-Релиз v3: внутренняя версия `ForgeVersion = 3.0.0.0`, тег и файлы — `v3`
-(`Haswell-Forge-v3.jar`, `Haswell-Forge-v3-client.jar`, drop-in копия для
+Полностью вырезана проверка обновлений Minecraft Forge:
+
+* `ForgeVersion`: удалён сетевой код (URL promotions, таймауты, чтение и
+  парсинг ответа, поток «Forge Version Check»); остались версия,
+  enum `Status` и API-заготовки совместимости — `getStatus()` всегда
+  `UP_TO_DATE`, `getTarget()` всегда `null`, `startVersionCheck()` —
+  пустой `@Deprecated` stub.
+* `ForgeModContainer`: удалены поле и свойство конфига
+  `disableVersionCheck` (forge.cfg, категория general) и вызов проверки
+  в `preInit`.
+* `ForgeHooksClient.renderMainMenu`: уведомления о новой/бета-версии
+  Forge больше не отрисовываются (метод оставлен пустым, на него
+  ссылается патч `GuiMainMenu`).
+* `assets/forge/lang/en_US.lang`: удалены строки
+  `forge.configgui.disableVersionCheck[.tooltip]`.
+
+Проверка обновлений отдельных модов через их `updateJSON` (FML
+VersionChecker) этим изменением не затронута.
+
+## Версия (v4)
+
+Релиз v4: внутренняя версия `ForgeVersion = 4.0.0.0`, тег и файлы — `v4`
+(`Haswell-Forge-v4.jar`, `Haswell-Forge-v4-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).

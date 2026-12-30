@@ -67,7 +67,6 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
     public static int[] blendRanges = { 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34 };
     public static float zombieBabyChance = 0.05f;
     public static boolean shouldSortRecipies = true;
-    public static boolean disableVersionCheck = false;
     public static int defaultSpawnFuzz = 20;
     public static boolean defaultHasSpawnFuzz = true;
 
@@ -131,16 +130,6 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
         }
 
         Property prop;
-
-        prop = config.get(CATEGORY_GENERAL, "disableVersionCheck", false);
-        prop.comment = "Set to true to disable Forge's version check mechanics. Forge queries a small json file on our server for version information. For more details see the ForgeVersion class in our github.";
-        // Language keys are a good idea to implement if you are using config GUIs. This allows you to use a .lang file that will hold the
-        // "pretty" version of the property name as well as allow others to provide their own localizations.
-        // This language key is also used to get the tooltip for a property. The tooltip language key is langKey + ".tooltip".
-        // If no tooltip language key is defined in your .lang file, the tooltip will default to the property comment field.
-        prop.setLanguageKey("forge.configgui.disableVersionCheck");
-        disableVersionCheck = prop.getBoolean(disableVersionCheck);
-        propOrder.add(prop.getName());
 
         prop = config.get(Configuration.CATEGORY_GENERAL, "clumpingThreshold", 64,
                 "Controls the number threshold at which Packet51 is preferred over Packet52, default and minimum 64, maximum 1024", 64, 1024);
@@ -278,10 +267,6 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
         ForgeChunkManager.captureConfig(evt.getModConfigurationDirectory());
         FMLCommonHandler.instance().bus().register(this);
 
-        if (!ForgeModContainer.disableVersionCheck)
-        {
-            ForgeVersion.startVersionCheck();
-        }
     }
 
     @Subscribe
