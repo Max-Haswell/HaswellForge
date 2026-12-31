@@ -831,12 +831,29 @@ VersionChecker) этим изменением не затронута.
 * `SimpleNetworkWrapper` wrong-side send — отклоняется OutboundTarget-валидацией на записи.
 * `CoreModManager` — `FMLLaunchHandler.side` выставляется configure'ом раньше загрузки coremod'ов.
 
-## Версия (v39)
+## Тридцать седьмой аудит (v40): AM1–AM3
 
-Релиз v39: внутренняя версия `ForgeVersion = 39.0.0.0`, тег и файлы — `v39`
-(`HaswellForge-v39.jar`, `HaswellForge-v39-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AM1 | `ShapedOreRecipe` с null-результатом падал голым NPE на `result.copy()` при регистрации рецепта; соседний `ShapelessOreRecipe` в той же ситуации уже бросал понятный IAE — асимметрия API | Null-результат и результат без предмета → IAE в начале конструктора, как у shapeless-соседа |
+| AM2 | `AdvancedModelLoader.loadModel(null)` падал NPE на `resource.getResourcePath()` вместо документированного IAE («ресурс не понятен»); `registerModelHandler(null)` — NPE на `getSuffixes()` | Явные null-проверки: loadModel → severe-лог + IAE как у соседних веток отказа; registerModelHandler → IAE |
+| AM3 | `ShapelessOreRecipe` с null-массивом рецепта падал NPE в for-each; `ShapedOreRecipe` тот же случай уже отклонял RuntimeException «no recipe specification» | Та же проверка в shapeless-конструкторе |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `SimpleNamedCodec`/`FMLIndexedMessageToMessageCodec` — дискриминатор уже валидируется диапазоном 0–255 и уникальностью (Preconditions).
+* `NetworkRegistry.newChannel` — имя/обработчики уже валидируются (v28 AA4).
+* `FluidRegistry.registerFluid` — null-жидкость уже отклоняется WARN+false.
+* `ClientCommandHandler.autoComplete` — `charAt(0)` безопасен: вызывающий патч GuiChat передаёт только при длине ≥ 1.
+* `HandshakeMessageHandler` — начальное состояние выставляется в `channelActive` раньше чтений (Netty-порядок).
+* `ByteBufUtils.readItemStack/readTag` — делегируют ванильному PacketBuffer; NBT-чтение ограничено патчем NBTSizeTracker.
+
+## Версия (v40)
+
+Релиз v40: внутренняя версия `ForgeVersion = 40.0.0.0`, тег и файлы — `v40`
+(`HaswellForge-v40.jar`, `HaswellForge-v40-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v38 — `ForgeVersion = 38.0.0.0`.
+релиз v39 — `ForgeVersion = 39.0.0.0`.
 
 ## Оформление релизов (правило)
 

@@ -33,6 +33,10 @@ public class AdvancedModelLoader {
      */
     public static void registerModelHandler(IModelCustomLoader modelHandler)
     {
+        if (modelHandler == null)
+        {
+            throw new IllegalArgumentException("Model handler must not be null");
+        }
         for (String suffix : modelHandler.getSuffixes())
         {
             String key = suffix.toLowerCase(Locale.ENGLISH);
@@ -53,6 +57,11 @@ public class AdvancedModelLoader {
      */
     public static IModelCustom loadModel(ResourceLocation resource) throws IllegalArgumentException, ModelFormatException
     {
+        if (resource == null)
+        {
+            FMLLog.severe("The resource name %s is not valid", resource);
+            throw new IllegalArgumentException("The resource name is not valid");
+        }
         String name = resource.getResourcePath();
         int i = name.lastIndexOf('.');
         if (i == -1)

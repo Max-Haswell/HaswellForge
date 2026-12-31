@@ -30,6 +30,14 @@ public class ShapedOreRecipe implements IRecipe
     public ShapedOreRecipe(Item      result, Object... recipe){ this(new ItemStack(result), recipe); }
     public ShapedOreRecipe(ItemStack result, Object... recipe)
     {
+        if (result == null)
+        {
+            throw new IllegalArgumentException("Shaped ore recipe result must not be null");
+        }
+        if (result.getItem() == null)
+        {
+            throw new IllegalArgumentException("Shaped ore recipe result has no item");
+        }
         output = result.copy();
 
         String shape = "";
