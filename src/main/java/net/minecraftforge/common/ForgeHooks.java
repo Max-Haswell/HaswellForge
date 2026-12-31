@@ -92,6 +92,7 @@ public class ForgeHooks
 
     public static boolean canHarvestBlock(Block block, EntityPlayer player, int metadata)
     {
+        if (block == null || player == null) return false;
         if (block.getMaterial().isToolNotRequired())
         {
             return true;
@@ -115,6 +116,7 @@ public class ForgeHooks
 
     public static boolean canToolHarvestBlock(Block block, int metadata, ItemStack stack)
     {
+        if (block == null) return false;
         String tool = block.getHarvestTool(metadata);
         if (stack == null || tool == null) return false;
         return stack.getItem().getHarvestLevel(stack, tool) >= block.getHarvestLevel(metadata);

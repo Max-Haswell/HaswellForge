@@ -101,7 +101,13 @@ public abstract class FMLHandshakeMessage {
         {
             for (ModContainer mod : modList)
             {
-                modTags.put(mod.getModId(), mod.getVersion());
+                String modId = mod.getModId();
+                if (modId == null)
+                {
+                    FMLLog.warning("Skipping mod with a null modid while building the handshake mod list: %s", mod);
+                    continue;
+                }
+                modTags.put(modId, mod.getVersion() != null ? mod.getVersion() : "");
             }
         }
         private Map<String,String> modTags = Maps.newHashMap();

@@ -71,6 +71,12 @@ public class DummyModContainer implements ModContainer
     @Override
     public ModMetadata getMetadata()
     {
+        if (md == null)
+        {
+            md = new ModMetadata();
+            md.modId = getModId();
+            md.name = getName();
+        }
         return md;
     }
 

@@ -108,6 +108,11 @@ public class MetadataCollection
         }
         for (ModMetadata modMetadata : modList)
         {
+            if (modMetadata != null && modMetadata.modId == null)
+            {
+                FMLLog.log(Level.ERROR, "Skipping a mod metadata entry with a null modid in an mcmod.info file");
+                continue;
+            }
             if (modMetadata != null)
             {
                 metadatas.put(modMetadata.modId, modMetadata);

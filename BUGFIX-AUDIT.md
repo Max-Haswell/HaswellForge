@@ -553,12 +553,31 @@ VersionChecker) этим изменением не затронута.
 * `sidedDelegate` разыменования в `FMLCommonHandler` — делегат выставляется в `beginLoading` до загрузки модов; горячие пути уже защищены (v19), поголовный свип пользы не даёт.
 * `ChannelRegistrationHandler` — только пробрасывает событие регистрации канала модам, реестр не мутирует.
 
-## Версия (v26)
+## Двадцать четвёртый аудит (v27): Z1–Z4
 
-Релиз v26: внутренняя версия `ForgeVersion = 26.0.0.0`, тег и файлы — `v26`
-(`HaswellForge-v26.jar`, `HaswellForge-v26-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| Z1 | Запись mcmod.info без `modid` (или с явным null) клала в карту метаданных ключ null; контейнер такого «API»-мода получал null-modid, и компаратор дубликатов при старте падал NPE | `MetadataCollection.parseModMetadataList` (+ `Loader.identifyDuplicates` компаратор) | Краш старта на битом mcmod.info вместо понятной диагностики | Записи с null-modid пропускаются с ERROR при парсинге метаданных |
+| Z2 | Сборка handshake `ModList`: null modid/version мода роняли `writeUTF8String` NPE при отправке списка модов (версия с явным JSON-null в mcmod.info) | `FMLHandshakeMessage.ModList` | NPE при рукопожатии вместо пропуска битой записи | Null modid пропускается с WARN, null version → "" |
+| Z3 | `canHarvestBlock`/`canToolHarvestBlock` без null-проверок на блок (и игрока): `block.getMaterial()` — голый NPE публичного API | `ForgeHooks` | NPE вместо штатного `false` | Guard'ы: null → return false |
+| Z4 | `DummyModContainer.getMetadata()` возвращал null при label/no-arg конструкторах (в отличие от контракта `FMLModContainer`); потребители метаданных (GUI списка модов) падали NPE | `DummyModContainer.getMetadata` | NPE у вызывающих при null-метаданных dummy-контейнера | Ленивая инициализация пустых метаданных с modId/name из геттеров |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ListenerList` — границы busID гарантированы конструктором `EventBus` (`resize` до регистрации); гонок нет, все методы синхронизированы.
+* `SideTransformer` — цикл по парам аннотации ограничен `size()-1`, null-аннотации обработаны.
+* `JarDiscoverer` — битый jar уже логируется WARN'ом и игнорируется целиком (v15), LoaderException пробрасывается в `ModDiscoverer`.
+* `ASMModParser.validate()` — пустой (проверка версии класса закомментирована upstream).
+* `Configuration.save()` — исключения записи обрабатываются в try/catch; file всегда задан конструктором.
+* `sidedDelegate` разыменования — делегат ставится в `beginLoading` до мод-кода (см. v26).
+* Поля `ModMetadata` инициализированы дефолтами; явные JSON-null для строк — ответственность guard'ов в точках потребления (Y2, Z2).
+
+## Версия (v27)
+
+Релиз v27: внутренняя версия `ForgeVersion = 27.0.0.0`, тег и файлы — `v27`
+(`HaswellForge-v27.jar`, `HaswellForge-v27-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v25 — `ForgeVersion = 25.0.0.0`.
+релиз v26 — `ForgeVersion = 26.0.0.0`.
 
 ## Оформление релизов (правило)
 
