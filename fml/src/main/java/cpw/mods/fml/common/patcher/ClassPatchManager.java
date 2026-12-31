@@ -269,15 +269,11 @@ public class ClassPatchManager {
 
             return new ClassPatch(name, sourceClassName, targetClassName, exists, inputChecksum, patchBytes);
         }
-        catch (IOException e)
+        catch (Exception e)
         {
-            // EOFException on truncated patch data
+            // Guava's ByteArrayDataInput does not declare EOFException, so truncated
+            // patch data arrives as a sneaky checked exception (or plain RuntimeException)
             FMLRelaunchLog.log(Level.WARN, e, "Unable to read binpatch file %s - ignoring", patchEntry.getName());
-            return null;
-        }
-        catch (RuntimeException e)
-        {
-            FMLRelaunchLog.log(Level.WARN, e, "Unable to parse binpatch file %s - ignoring", patchEntry.getName());
             return null;
         }
     }
