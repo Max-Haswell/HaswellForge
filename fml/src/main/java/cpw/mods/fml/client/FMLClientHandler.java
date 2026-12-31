@@ -619,6 +619,10 @@ public class FMLClientHandler implements IFMLSidedHandler
     @Override
     public String getCurrentLanguage()
     {
+        if (client == null || client.getLanguageManager() == null || client.getLanguageManager().getCurrentLanguage() == null)
+        {
+            return "en_US";
+        }
         return client.getLanguageManager().getCurrentLanguage().getLanguageCode();
     }
 
@@ -680,22 +684,31 @@ public class FMLClientHandler implements IFMLSidedHandler
     public void tryLoadExistingWorld(GuiSelectWorld selectWorldGUI, String dirName, String saveName)
     {
         File dir = new File(getSavesDir(), dirName);
-        NBTTagCompound leveldat;
+        NBTTagCompound leveldat = null;
         try
         {
             leveldat = readCompressedQuietly(new File(dir, "level.dat"));
         }
         catch (Exception e)
         {
+            leveldat = null;
+        }
+        if (leveldat == null)
+        {
+            // level.dat missing, unreadable, or empty (readCompressed returns null) - try the backup
             try
             {
                 leveldat = readCompressedQuietly(new File(dir, "level.dat_old"));
             }
             catch (Exception e1)
             {
-                FMLLog.warning("There appears to be a problem loading the save %s, both level files are unreadable.", dirName);
-                return;
+                leveldat = null;
             }
+        }
+        if (leveldat == null)
+        {
+            FMLLog.warning("There appears to be a problem loading the save %s, both level files are unreadable.", dirName);
+            return;
         }
         NBTTagCompound fmlData = leveldat.getCompoundTag("FML");
         if (fmlData.hasKey("ModItemData"))
@@ -722,7 +735,7 @@ public class FMLClientHandler implements IFMLSidedHandler
 
     public IModGuiFactory getGuiFactoryFor(ModContainer selectedMod)
     {
-        return guiFactories.get(selectedMod);
+        return guiFactories != null ? guiFactories.get(selectedMod) : null;
     }
 
 
@@ -748,7 +761,8 @@ public class FMLClientHandler implements IFMLSidedHandler
             String type = jsonData.has("type") && jsonData.get("type").isJsonPrimitive() ? jsonData.get("type").getAsString() : "UNKNOWN";
             JsonArray modDataArray = jsonData.has("modList") && jsonData.get("modList").isJsonArray() ? jsonData.get("modList").getAsJsonArray() : new JsonArray();
             boolean moddedClientAllowed = jsonData.has("clientModsAllowed") ? jsonData.get("clientModsAllowed").getAsBoolean() : true;
-            Builder<String, String> modListBldr = ImmutableMap.<String,String>builder();
+            // Server-supplied data: duplicate modids must not crash the client via ImmutableMap
+            Map<String,String> modListMap = Maps.newHashMap();
             for (JsonElement obj : modDataArray)
             {
                 if (!obj.isJsonObject())
@@ -760,10 +774,8 @@ public class FMLClientHandler implements IFMLSidedHandler
                 {
                     continue;
                 }
-                modListBldr.put(modObj.get("modid").getAsString(), modObj.get("version").getAsString());
+                modListMap.put(modObj.get("modid").getAsString(), modObj.get("version").getAsString());
             }
-
-            Map<String,String> modListMap = modListBldr.build();
             serverDataTag.put(data, new ExtendedServerListData(type, FMLNetworkHandler.checkModList(modListMap, Side.SERVER) == null, modListMap, !moddedClientAllowed));
         }
         else

@@ -127,7 +127,7 @@ public class FMLModContainer implements ModContainer
     @Override
     public String getName()
     {
-        return modMetadata.name;
+        return modMetadata != null ? modMetadata.name : getModId();
     }
 
     @Override

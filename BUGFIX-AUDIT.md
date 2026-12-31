@@ -416,12 +416,32 @@ VersionChecker) этим изменением не затронута.
 * `DimensionManager.setWorld` — цепочки `getServer()` вызываются при загружаемом сервере по построению.
 * `NetworkRegistry` — обе стороны channels инициализируются в конструкторе; `DummyModContainer` возвращает пустые коллекции.
 
-## Версия (v19)
+## Семнадцатый аудит (v20): R1–R6
 
-Релиз v19: внутренняя версия `ForgeVersion = 19.0.0.0`, тег и файлы — `v19`
-(`HaswellForge-v19.jar`, `HaswellForge-v19-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| R1 | `getName()` дёргал `modMetadata.name` без проверки — у контейнера до `bindMetadata` падало NPE, маскируя настоящую ошибку диагностики | `FMLModContainer` | NPE вместо modid при раннем/аварийном доступе к имени мода | Null-guard: фолбэк на `getModId()` |
+| R2 | Цепочка `client.getLanguageManager().getCurrentLanguage().getLanguageCode()` без проверок — на раннем старте клиента любой null в цепочке ронял вызовы `FMLCommonHandler.getCurrentLanguage()` | `FMLClientHandler` | NPE в клиентских модах при запросе языка до полной инициализации | Null-guard по всей цепочке, фолбэк `en_US` |
+| R3 | Пустой/битый `level.dat`: `readCompressed` возвращает null без исключения → `leveldat.getCompoundTag` падал NPE в меню выбора мира вместо фолбэка на `level.dat_old` и предупреждения | `FMLClientHandler.tryLoadExistingWorld` | NPE при клике на повреждённый мир | Null трактуется как нечитаемый файл: пробуется бэкап, затем WARN и выход |
+| R4 | Серверный JSON статус-пинга с дублирующимися `modid` в modList: `ImmutableMap.Builder.build()` бросал IllegalArgumentException («Duplicate key») на клиенте при обработке ответа любого сервера | `FMLClientHandler.bindServerListData` | Краш/битый список серверов от кривого или вредоносного сервера | Сборка через HashMap (последнее значение побеждает) + ImmutableMap.copyOf внутри ExtendedServerListData |
+| R5 | `IMCEvent.getMessages()` при null activeContainer → NPE (событие вне штатной доставки LoadController) | `FMLInterModComms.IMCEvent` | NPE вместо пустого списка сообщений | Null-guard: пустой список |
+| R6 | `guiFactories` инициализируется только в `finishMinecraftLoading`; вызовы `getGuiFactoryFor` раньше (пути ошибок загрузки) падали NPE | `FMLClientHandler` | NPE при открытии списка модов в аварийных сценариях | Null-guard: return null |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLNetworkHandler` (openGui/spawn/checkModList/enhanceStatusQuery) — null-пути закрыты (Q4 в findContainerFor), новых дефектов нет.
+* `NetworkDispatcher` — переходы состояний, `cleanAttributes`, `VanillaTimeoutWaiter` (future отменяется в handlerRemoved); `valueOf` типа в abortClientHandshake — только внутренняя константа «VANILLA».
+* `FMLHandshakeServerState` — WAITINGCACK принимает любое сообщение (состояние ack по дизайну); IS_LOCAL выставляется диспетчером.
+* `FMLModContainer.bindMetadata` — internalVersion всегда заканчивается непустой строкой (фолбэк «1.0»), metadata после bind гарантированна.
+* `ConfigElement.getDefaults` — парсинг дефолтов модов; поведение при битых дефолтах не меняли (риск семантики GUI).
+* `beginMinecraftLoading`/`finishMinecraftLoading` — известные loader-исключения перехватываются в error-стейты; `detectOptifine` под catch-all.
+
+## Версия (v20)
+
+Релиз v20: внутренняя версия `ForgeVersion = 20.0.0.0`, тег и файлы — `v20`
+(`HaswellForge-v20.jar`, `HaswellForge-v20-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v18 — `ForgeVersion = 18.0.0.0`.
+релиз v19 — `ForgeVersion = 19.0.0.0`.
 
 ## Оформление релизов (правило)
 

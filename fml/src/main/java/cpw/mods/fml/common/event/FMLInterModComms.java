@@ -58,6 +58,10 @@ public class FMLInterModComms {
 
         public ImmutableList<IMCMessage> getMessages()
         {
+            if (activeContainer == null)
+            {
+                return emptyIMCList;
+            }
             if (currentList == null)
             {
                 currentList = ImmutableList.copyOf(modMessages.removeAll(activeContainer.getModId()));
