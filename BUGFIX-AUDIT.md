@@ -456,12 +456,31 @@ VersionChecker) этим изменением не затронута.
 * `SimpleIndexedCodec` — тонкий наследник проверенного FMLIndexedMessageToMessageCodec.
 * `VillagerRegistry` — итерации по multimap-views безопасны; null-веса от хендлеров — их контракт.
 
-## Версия (v21)
+## Девятнадцатый аудит (v22): U1–U5
 
-Релиз v21: внутренняя версия `ForgeVersion = 21.0.0.0`, тег и файлы — `v21`
-(`HaswellForge-v21.jar`, `HaswellForge-v21-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| U1 | `registerFluidContainer(Fluid, …)` при null-жидкости: `isFluidRegistered(null)` возвращает false, дальше `registerFluid(null)` падал NPE в `uniqueName(fluid.getName())` — до существующего downstream-guard'а в `registerFluidContainer(FluidContainerData)` | `FluidContainerRegistry` (обе перегрузки с `Fluid`) | NPE вместо отказа регистрации с предупреждением | Null-guard с WARN и `return false` в обеих перегрузках |
+| U2 | Разрешение алиасов реестра шло рекурсией без защиты от циклов: циклическая цепочка алиасов давала StackOverflowError при любом lookup'е по имени | `FMLControlledNamespacedRegistry.getRaw(String)` / `containsKey(String)` | StackOverflowError на битом/циклическом alias-состоянии | Итеративный обход с `HashSet` посещённых имён; цепочка при цикле обрывается |
+| U3 | ASM-обёртка хендлеров генерировала `INVOKEVIRTUAL` всегда, включая статические `@SubscribeEvent`-методы: первый вызов — IncompatibleClassChangeError | `ASMEventHandler.createWrapper` | Краш при первом событии у статических подписчиков | Для статических методов — `INVOKESTATIC` без instance/CHECKCAST |
+| U4 | `FluidRegistry.registerFluid(null)` — NPE в `uniqueName()`; `getFluidName((FluidStack) null)` — NPE на `stack.getFluid()` | `FluidRegistry` | NPE публичного API на null-входах | Guard'ы: в `registerFluid` WARN + false, в `getFluidName` — null |
+| U5 | `addClassEntry` дёргал `name.lastIndexOf('.')` без проверок: null или имя без точки — NPE/StringIndexOutOfBounds в discovery | `ModCandidate.addClassEntry` | Краш поиска модов на битом имени записи | Guard'ы null и `dotIdx <= 0` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLProxyPacket` — просмотрен целиком: ветки кодов и длина payload'а безопасны.
+* `FMLDeobfuscatingRemapper` — SRG-парсинг и маппинги уже защищены проверками длины полей.
+* `ForgeHooks.newChatWithLinks` — URI-схема кликабельных ссылок обработана try/catch.
+* `GameData`/`FMLControlledNamespacedRegistry` verify-проверки при регистрации — строгие `IllegalStateException` оставлены как fail-fast для авторских ошибок модов: краш с понятным текстом лучше тихой порчи реестра.
+* `FMLMessage.EntitySpawnMessage` — кодирование/декодирование согласованы.
+* `HandshakeCompletionHandler` — null-dispatcher (повторный CompleteHandshake) уже обрабатывается WARN'ом без краша.
+
+## Версия (v22)
+
+Релиз v22: внутренняя версия `ForgeVersion = 22.0.0.0`, тег и файлы — `v22`
+(`HaswellForge-v22.jar`, `HaswellForge-v22-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v20 — `ForgeVersion = 20.0.0.0`.
+релиз v21 — `ForgeVersion = 21.0.0.0`.
 
 ## Оформление релизов (правило)
 

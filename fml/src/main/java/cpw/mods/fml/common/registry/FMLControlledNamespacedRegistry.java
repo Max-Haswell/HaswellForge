@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -261,11 +262,15 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     {
         I ret = cast(super.getObject(name));
 
-        if (ret == null) // no match, try aliases recursively
+        Set<String> seen = null;
+        while (ret == null) // no match, try aliases iteratively, guarding against alias cycles
         {
-            name = aliases.get(name);
-
-            if (name != null) return getRaw(name);
+            String next = aliases.get(name);
+            if (next == null) break;
+            if (seen == null) seen = new HashSet<String>();
+            if (!seen.add(name)) break;
+            name = next;
+            ret = cast(super.getObject(name));
         }
 
         return ret;
@@ -284,11 +289,15 @@ public class FMLControlledNamespacedRegistry<I> extends RegistryNamespaced {
     {
         boolean ret = super.containsKey(name);
 
-        if (!ret) // no match, try aliases recursively
+        Set<String> seen = null;
+        while (!ret) // no match, try aliases iteratively, guarding against alias cycles
         {
-            name = aliases.get(name);
-
-            if (name != null) return containsKey(name);
+            String next = aliases.get(name);
+            if (next == null) break;
+            if (seen == null) seen = new HashSet<String>();
+            if (!seen.add(name)) break;
+            name = next;
+            ret = super.containsKey(name);
         }
 
         return ret;

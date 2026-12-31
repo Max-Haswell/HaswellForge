@@ -116,6 +116,11 @@ public abstract class FluidContainerRegistry
      */
     public static boolean registerFluidContainer(Fluid fluid, ItemStack filledContainer, ItemStack emptyContainer)
     {
+        if (fluid == null)
+        {
+            FMLLog.warning("Cannot register a fluid container for a null fluid");
+            return false;
+        }
         if (!FluidRegistry.isFluidRegistered(fluid))
         {
             FluidRegistry.registerFluid(fluid);
@@ -149,6 +154,11 @@ public abstract class FluidContainerRegistry
      */
     public static boolean registerFluidContainer(Fluid fluid, ItemStack filledContainer)
     {
+        if (fluid == null)
+        {
+            FMLLog.warning("Cannot register a fluid container for a null fluid");
+            return false;
+        }
         if (!FluidRegistry.isFluidRegistered(fluid))
         {
             FluidRegistry.registerFluid(fluid);

@@ -79,7 +79,10 @@ public class ModCandidate
 
     public void addClassEntry(String name)
     {
-        String className = name.substring(0, name.lastIndexOf('.')); // strip the .class
+        if (name == null) return;
+        int dotIdx = name.lastIndexOf('.');
+        if (dotIdx <= 0) return;
+        String className = name.substring(0, dotIdx); // strip the .class
         className = className.replace('/','.');
         foundClasses.add(className);
         int pkgIdx = className.lastIndexOf('.');

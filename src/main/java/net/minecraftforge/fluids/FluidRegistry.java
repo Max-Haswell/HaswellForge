@@ -136,6 +136,11 @@ public abstract class FluidRegistry
      */
     public static boolean registerFluid(Fluid fluid)
     {
+        if (fluid == null)
+        {
+            FMLLog.warning("Cannot register a null fluid");
+            return false;
+        }
         masterFluidReference.put(uniqueName(fluid), fluid);
         delegates.put(fluid, new FluidDelegate(fluid, fluid.getName()));
         if (fluids.containsKey(fluid.getName()))
@@ -223,6 +228,10 @@ public abstract class FluidRegistry
 
     public static String getFluidName(FluidStack stack)
     {
+        if (stack == null)
+        {
+            return null;
+        }
         return getFluidName(stack.getFluid());
     }
 
