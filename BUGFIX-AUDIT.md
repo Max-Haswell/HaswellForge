@@ -494,12 +494,31 @@ VersionChecker) этим изменением не затронута.
 * `Property.getInt`/`getDouble` — fallback на default при битом значении уже реализован.
 * `MetadataCollection.from` — битый JSON (JsonParseException) уже логируется и игнорируется; V2 добавляет контекст только для прочих исключений.
 
-## Версия (v23)
+## Двадцать первый аудит (v24): W1–W5
 
-Релиз v23: внутренняя версия `ForgeVersion = 23.0.0.0`, тег и файлы — `v23`
-(`HaswellForge-v23.jar`, `HaswellForge-v23-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| W1 | `loadFluidDefaults`: `defaultName.split(":",2)[1]` без проверки длины — имя без `:` (битый FluidIdMap-пакет от сервера или битый `DefaultFluidList` в сейве) роняло клиента/мир ArrayIndexOutOfBounds; `localFluidIDs.remove(oldFluid)` при `oldFluid == null` — NPE HashBiMap; null-fluid после `masterFluidReference.get(localDefault)` | `FluidRegistry` | Краш клиента при подключении с битыми fluid-defaults, краш загрузки мира | Guard'ы: длина результата split, null-элементы и null-id пропускаются с ERROR; входной сет не мутируется; null-tag перегрузки из сейва — тихий return |
+| W2 | `registerFluidContainer((FluidContainerData) null)` падал NPE на первом же обращении к полю | `FluidContainerRegistry` | NPE публичного API регистрации | Null-guard с WARN и `return false` |
+| W3 | `registerMessage` с null handler/requestType/side падал голыми NPE в глубине (`newInstance`, `getClass()`, `channels.get(null)`) | `SimpleNetworkWrapper` | Криптичный NPE вместо понятной ошибки регистрации сообщения | `IllegalArgumentException` с причиной для всех трёх параметров в обеих перегрузках |
+| W4 | `ShapelessOreRecipe(null, …)` — голый NPE на `result.copy()` | `ShapelessOreRecipe` | NPE при регистрации рецепта вместо внятной ошибки | `IllegalArgumentException` при null-результате |
+| W5 | `initDimension` писал ошибку hotload'а измерения в stderr (`System.err.println`) мимо лога | `DimensionManager.initDimension` | Диагностика терялась для лог-консоли | `FMLLog.warning` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `VersionParser.parseVersionReference`/`parseRange` — проверки размера частей и LoaderException с ERROR-логом уже стоят.
+* `ReflectionHelper` — все пути отказа обёрнуты в UnableTo* исключения с именами.
+* `DirectoryDiscoverer` — null-результат `listFiles()` уже обработан WARN'ом.
+* `FMLCommonHandler.handleServerStopped` — sidedDelegate/server/latch null-guard'ы уже стоят.
+* Хвост `GameData` (registerBlock/registerItem) — строгие исключения fail-fast по дизайну реестра.
+* `MetadataCollection` — битый JSON уже перехватывается с логом (контекст для прочих исключений добавлен в v23).
+
+## Версия (v24)
+
+Релиз v24: внутренняя версия `ForgeVersion = 24.0.0.0`, тег и файлы — `v24`
+(`HaswellForge-v24.jar`, `HaswellForge-v24-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v22 — `ForgeVersion = 22.0.0.0`.
+релиз v23 — `ForgeVersion = 23.0.0.0`.
 
 ## Оформление релизов (правило)
 

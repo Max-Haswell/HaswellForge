@@ -90,27 +90,41 @@ public abstract class FluidRegistry
     private static void loadFluidDefaults(BiMap<Fluid, Integer> localFluidIDs, Set<String> defaultNames)
     {
         // If there's an empty set of default names, use the defaults as defined locally
-        if (defaultNames.isEmpty()) {
+        if (defaultNames == null || defaultNames.isEmpty()) {
+            defaultNames = Sets.newHashSet();
             defaultNames.addAll(defaultFluidName.values());
         }
         BiMap<String, Fluid> localFluids = HashBiMap.create(fluids);
         for (String defaultName : defaultNames)
         {
+            if (defaultName == null)
+            {
+                FMLLog.getLogger().log(Level.ERROR, "A null fluid default was specified - it will be ignored");
+                continue;
+            }
             Fluid fluid = masterFluidReference.get(defaultName);
             if (fluid == null) {
-                String derivedName = defaultName.split(":",2)[1];
+                String[] nameParts = defaultName.split(":",2);
+                String derivedName = nameParts.length > 1 ? nameParts[1] : defaultName;
                 String localDefault = defaultFluidName.get(derivedName);
                 if (localDefault == null) {
                     FMLLog.getLogger().log(Level.ERROR, "The fluid {} (specified as {}) is missing from this instance - it will be removed", derivedName, defaultName);
                     continue;
                 }
                 fluid = masterFluidReference.get(localDefault);
+                if (fluid == null) {
+                    FMLLog.getLogger().log(Level.ERROR, "The fluid {} specified as default is not present and no local default is registered - it will be removed", defaultName);
+                    continue;
+                }
                 FMLLog.getLogger().log(Level.ERROR, "The fluid {} specified as default is not present - it will be reverted to default {}", defaultName, localDefault);
             }
             FMLLog.getLogger().log(Level.DEBUG, "The fluid {} has been selected as the default fluid for {}", defaultName, fluid.getName());
             Fluid oldFluid = localFluids.put(fluid.getName(), fluid);
-            Integer id = localFluidIDs.remove(oldFluid);
-            localFluidIDs.put(fluid, id);
+            Integer id = oldFluid == null ? localFluidIDs.get(fluid) : localFluidIDs.remove(oldFluid);
+            if (id != null)
+            {
+                localFluidIDs.put(fluid, id);
+            }
         }
         BiMap<Integer, String> localFluidNames = HashBiMap.create();
         for (Entry<Fluid, Integer> e : localFluidIDs.entrySet()) {
@@ -316,6 +330,7 @@ public abstract class FluidRegistry
 
     public static void loadFluidDefaults(NBTTagCompound tag)
     {
+        if (tag == null) return;
         Set<String> defaults = Sets.newHashSet();
         if (tag.hasKey("DefaultFluidList",9))
         {

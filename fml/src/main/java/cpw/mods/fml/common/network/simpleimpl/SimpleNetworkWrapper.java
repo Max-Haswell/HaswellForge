@@ -103,6 +103,9 @@ public class SimpleNetworkWrapper {
      */
     public <REQ extends IMessage, REPLY extends IMessage> void registerMessage(Class<? extends IMessageHandler<REQ, REPLY>> messageHandler, Class<REQ> requestMessageType, int discriminator, Side side)
     {
+        if (messageHandler == null) throw new IllegalArgumentException("Cannot register a null message handler class");
+        if (requestMessageType == null) throw new IllegalArgumentException("Cannot register a message with a null request type");
+        if (side == null) throw new IllegalArgumentException("Cannot register a message with a null side");
         registerMessage(instantiate(messageHandler), requestMessageType, discriminator, side);
     }
     
@@ -128,6 +131,9 @@ public class SimpleNetworkWrapper {
      */
     public <REQ extends IMessage, REPLY extends IMessage> void registerMessage(IMessageHandler<? super REQ, ? extends REPLY> messageHandler, Class<REQ> requestMessageType, int discriminator, Side side)
     {
+        if (messageHandler == null) throw new IllegalArgumentException("Cannot register a null message handler");
+        if (requestMessageType == null) throw new IllegalArgumentException("Cannot register a message with a null request type");
+        if (side == null) throw new IllegalArgumentException("Cannot register a message with a null side");
         packetCodec.addDiscriminator(discriminator, requestMessageType);
         FMLEmbeddedChannel channel = channels.get(side);
         String type = channel.findChannelHandlerNameForType(SimpleIndexedCodec.class);

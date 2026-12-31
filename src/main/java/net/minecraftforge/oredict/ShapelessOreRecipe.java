@@ -24,6 +24,10 @@ public class ShapelessOreRecipe implements IRecipe
 
     public ShapelessOreRecipe(ItemStack result, Object... recipe)
     {
+        if (result == null)
+        {
+            throw new IllegalArgumentException("Shapeless ore recipe result must not be null");
+        }
         output = result.copy();
         for (Object in : recipe)
         {

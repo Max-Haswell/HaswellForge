@@ -175,6 +175,11 @@ public abstract class FluidContainerRegistry
      */
     public static boolean registerFluidContainer(FluidContainerData data)
     {
+        if (data == null)
+        {
+            FMLLog.warning("Cannot register a null fluid container data");
+            return false;
+        }
         if (isFilledContainer(data.filledContainer) || data.filledContainer == null)
         {
             return false;

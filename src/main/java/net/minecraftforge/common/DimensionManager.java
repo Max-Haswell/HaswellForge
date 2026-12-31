@@ -240,7 +240,7 @@ public class DimensionManager
         }
         catch (Exception e)
         {
-            System.err.println("Cannot Hotload Dim: " + e.getMessage());
+            FMLLog.warning("Cannot Hotload Dim: %s", e.getMessage());
             return; // If a provider hasn't been registered then we can't hotload the dim
         }
         MinecraftServer mcServer = overworld.func_73046_m();
