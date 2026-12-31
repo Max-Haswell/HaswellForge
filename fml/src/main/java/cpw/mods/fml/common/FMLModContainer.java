@@ -509,12 +509,19 @@ public class FMLModContainer implements ModContainer
             List<Map<String,Object>> props = (List<Map<String, Object>>) descriptor.get("customProperties");
             if (props != null)
             {
-                com.google.common.collect.ImmutableMap.Builder<String, String> builder = ImmutableMap.<String,String>builder();
+                Map<String, String> propsMap = new java.util.HashMap<String, String>();
                 for (Map<String, Object> p : props)
                 {
-                    builder.put((String)p.get("k"),(String)p.get("v"));
+                    String propKey = (String)p.get("k");
+                    String propValue = (String)p.get("v");
+                    if (propKey == null || propValue == null)
+                    {
+                        FMLLog.log(getModId(), Level.WARN, "Skipping malformed custom property entry (k=%s, v=%s) from mod metadata", propKey, propValue);
+                        continue;
+                    }
+                    propsMap.put(propKey, propValue);
                 }
-                customModProperties = builder.build();
+                customModProperties = com.google.common.collect.ImmutableMap.copyOf(propsMap);
             }
             else
             {

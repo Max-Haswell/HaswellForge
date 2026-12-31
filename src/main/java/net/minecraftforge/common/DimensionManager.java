@@ -156,7 +156,8 @@ public class DimensionManager
 
     public static WorldProvider getProvider(int dim)
     {
-        return getWorld(dim).provider;
+        World world = getWorld(dim);
+        return world != null ? world.provider : null;
     }
 
     public static Integer[] getIDs(boolean check)

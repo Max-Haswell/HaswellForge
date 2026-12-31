@@ -959,7 +959,8 @@ public class Loader
         {
             int id = mapping.getValue();
             MissingMapping m = new MissingMapping(mapping.getKey(), id);
-            missingMappings.put(m.name.substring(0, m.name.indexOf(':')), m);
+            int colon = m.name.indexOf(':');
+            missingMappings.put(colon >= 0 ? m.name.substring(0, colon) : m.name, m);
         }
 
         FMLMissingMappingsEvent missingEvent = new FMLMissingMappingsEvent(missingMappings);

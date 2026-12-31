@@ -14,13 +14,14 @@ package cpw.mods.fml.common.toposort;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.google.common.collect.Maps;
 
 import cpw.mods.fml.common.DummyModContainer;
-import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModAPIManager;
 import cpw.mods.fml.common.ModContainer;
 import cpw.mods.fml.common.toposort.TopologicalSort.DirectedGraph;
@@ -61,6 +62,10 @@ public class ModSorter
         {
             modGraph.addNode(mod);
         }
+        // Only mods present as graph nodes may be edge targets: nameLookup also
+        // contains config-disabled mods, which are not nodes (adding an edge to
+        // them would throw NoSuchElementException from TopologicalSort).
+        Set<ModContainer> graphNodes = new HashSet<ModContainer>(modList);
 
         for (ModContainer mod : modList)
         {
@@ -89,8 +94,9 @@ public class ModSorter
                 else
                 {
                     modGraph.addEdge(before, mod);
-                    if (nameLookup.containsKey(modid) || Loader.isModLoaded(modid)) {
-                        modGraph.addEdge(nameLookup.get(modid), mod);
+                    ModContainer dependency = nameLookup.get(modid);
+                    if (dependency != null && graphNodes.contains(dependency)) {
+                        modGraph.addEdge(dependency, mod);
                     }
                 }
             }
@@ -110,8 +116,9 @@ public class ModSorter
                 else
                 {
                     modGraph.addEdge(mod, after);
-                    if (Loader.isModLoaded(modid)) {
-                        modGraph.addEdge(mod, nameLookup.get(modid));
+                    ModContainer dependant = nameLookup.get(modid);
+                    if (dependant != null && graphNodes.contains(dependant)) {
+                        modGraph.addEdge(mod, dependant);
                     }
                 }
             }

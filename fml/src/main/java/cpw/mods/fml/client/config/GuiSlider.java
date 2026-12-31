@@ -49,7 +49,7 @@ public class GuiSlider extends GuiButtonExt
 
         if (showDecimal)
         {
-            val = Double.toString(sliderValue * (maxValue - minValue) + minValue);
+            val = toPlainDecimalString(sliderValue * (maxValue - minValue) + minValue);
             precision = Math.min(val.substring(val.indexOf(".") + 1).length(), 4);
         }
         else
@@ -138,7 +138,7 @@ public class GuiSlider extends GuiButtonExt
 
         if (showDecimal)
         {
-            val = Double.toString(sliderValue * (maxValue - minValue) + minValue);
+            val = toPlainDecimalString(sliderValue * (maxValue - minValue) + minValue);
 
             if (val.substring(val.indexOf(".") + 1).length() > precision)
             {
@@ -180,6 +180,16 @@ public class GuiSlider extends GuiButtonExt
     public void mouseReleased(int par1, int par2)
     {
         this.dragging = false;
+    }
+
+    private static String toPlainDecimalString(double value)
+    {
+        if (Double.isNaN(value) || Double.isInfinite(value))
+        {
+            return Double.toString(value);
+        }
+        String plain = new java.math.BigDecimal(Double.toString(value)).toPlainString();
+        return plain.indexOf('.') < 0 ? plain + ".0" : plain;
     }
 
     public int getValueInt()

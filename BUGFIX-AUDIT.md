@@ -371,12 +371,36 @@ VersionChecker) этим изменением не затронута.
 * `SimpleNetworkWrapper` — отправки синхронизированы на channels, как задумано; замечаний нет.
 * `FMLServerHandler`/`FMLLaunchHandler` — кроме O7, дефектов, требующих правок, не найдено.
 
-## Версия (v17)
+## Пятнадцатый аудит (v18): P1–P8
 
-Релиз v17: внутренняя версия `ForgeVersion = 17.0.0.0`, тег и файлы — `v17`
-(`HaswellForge-v17.jar`, `HaswellForge-v17-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| P1 | Рёбра зависимостей строились через `nameLookup` (куда ModAPIManager добавляет API-контейнеры), а рёбра зависимых (`before:`) — только через `Loader.isModLoaded` (namedMods): ограничение порядка `before:<api-mod>` молча терялось. Обратный случай: мягкая зависимость (`after:`/`before:`) на отключённый в конфиге мод — он есть в namedMods, но не является узлом графа → `addEdge` бросал криптографичный `NoSuchElementException` («Missing nodes from graph») | `ModSorter.buildGraph` | Порядок загрузки относительно API-модов мог не соблюдаться; мягкая зависимость на отключённый мод крашила сортировку | Оба цикла разрешают целевой мод через `nameLookup.get` и только если он фактически является узлом графа (множество graphNodes); импорт Loader убран |
+| P2 | Имя missing-mapping без `:` → `substring(0, -1)` → `StringIndexOutOfBoundsException` на загрузке мира | `Loader.fireMissingMappingEvent` | Краш загрузки мира на битой/legacy записи вместо группировки по полному имени | `colon >= 0 ? substring : name` |
+| P3 | `registerCrashCallable(null)` → позже NPE в `enhanceCrashReport` (`call.getLabel()`) внутри генерации crash-report | `FMLCommonHandler` | NPE при краше — краш при краше, без FML-секции в отчёте | Null игнорируется с WARN |
+| P4 | `WorldAccessContainer.getDataForWriting` вернул null → `tagCompound.setTag(id, null)` ломал последующую сериализацию level.dat | `FMLCommonHandler.handleWorldDataSave` | NPE/битая запись при сохранении мира вместо пропуска мода | Null пропускается с WARN по modId |
+| P5 | `DimensionManager.getProvider(dim)` для зарегистрированного, но незагруженного измерения → NPE на `getWorld(dim).provider` | `DimensionManager` | NPE публичного API вместо null | Null-safe: return null при отсутствии мира |
+| P6 | `customProperties` в mcmod.info: дубли ключей или null k/v → Guava `ImmutableMap.Builder` бросал NPE/IllegalArgumentException в конструкторе мода | `FMLModContainer.constructMod` | Краш старта на кривом mcmod.info вместо пропуска записи | Сборка через HashMap (последнее значение побеждает), записи с null k/v пропускаются с WARN |
+| P7 | После успешного логина `auth.getSelectedProfile()` мог быть null (аккаунт без профиля) → NPE в dev-login | `Yggdrasil.login` | NPE вместо понятной диагностики в FMLTWEAK-логе | Null-check профиля: ERROR-лог и ранний выход с исходным username |
+| P8 | `GuiSlider` строил строку через `Double.toString`: значения ≥ 1e7 и < 1e-3 дают научную нотацию (`1.0E7`, `1.0E-4`) — отсечение дробной части резало по экспоненте, дисплей врал, а precision считался по мусору | `GuiSlider` (конструктор и updateSlider) | Неверное отображение и округление значений слайдеров на больших/малых диапазонах | `toPlainDecimalString`: BigDecimal.toPlainString (NaN/Infinity — прежний фолбэк), при отсутствии точки добавляется `.0` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `TopologicalSort.addEdge` — при отсутствующих узлах бросает NoSuchElementException; после P1 null-узлы в граф не попадают.
+* `FMLTweaker.acceptOptions` — `substring` по `=` защищён `contains("=")`; очистку launchArgs в `getLaunchArguments` не меняли (вызывается LaunchWrapper один раз).
+* `VersionParser.parseVersionReference` — пустые сегменты отсекает Splitter с omitEmptyStrings; новых дефектов не найдено.
+* `GameData.fixBrokenIds`/MissingMapping — ключи всегда с маркером `\u0001` и доменом; `charAt(0)` безопасен на внутренне сгенерированных ключах (P2 закрывает внешнюю границу в Loader).
+* `ASMDataTable` — кэш containerAnnotationData строится один раз после регистрации всех контейнеров; порядок в Loader соблюдается.
+* `GameRegistry.makeItemStack` игнорирует параметр stackSize (всегда 1) — давняя upstream-семантика, публичное поведение не меняли.
+* `FMLHandshakeClientState` — аттрибут IS_LOCAL устанавливается NetworkDispatcher до запуска состояний; `checkModList` null-безопасен.
+* `FMLModContainer.parseSimpleFieldAnnotation` — mc/f null-guard'ы и WARN-диагностика на месте.
+
+## Версия (v18)
+
+Релиз v18: внутренняя версия `ForgeVersion = 18.0.0.0`, тег и файлы — `v18`
+(`HaswellForge-v18.jar`, `HaswellForge-v18-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v16 — `ForgeVersion = 16.0.0.0`.
+релиз v17 — `ForgeVersion = 17.0.0.0`.
 
 ## Оформление релизов (правило)
 

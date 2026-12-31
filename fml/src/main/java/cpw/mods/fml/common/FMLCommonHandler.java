@@ -361,6 +361,11 @@ public class FMLCommonHandler
 
     public void registerCrashCallable(ICrashCallable callable)
     {
+        if (callable == null)
+        {
+            FMLLog.warning("Ignoring null crash callable registration");
+            return;
+        }
         crashCallables.add(callable);
     }
 
@@ -382,6 +387,11 @@ public class FMLCommonHandler
                 if (wac != null)
                 {
                     NBTTagCompound dataForWriting = wac.getDataForWriting(handler, worldInfo);
+                    if (dataForWriting == null)
+                    {
+                        FMLLog.warning("Mod %s returned no data for writing in handleWorldDataSave; skipping", mc.getModId());
+                        continue;
+                    }
                     tagCompound.setTag(mc.getModId(), dataForWriting);
                 }
             }

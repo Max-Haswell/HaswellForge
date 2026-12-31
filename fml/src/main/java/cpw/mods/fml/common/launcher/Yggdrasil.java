@@ -7,6 +7,7 @@ import org.apache.logging.log4j.LogManager;
 
 import com.google.common.base.Throwables;
 import com.mojang.authlib.Agent;
+import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import com.mojang.authlib.yggdrasil.YggdrasilUserAuthentication;
@@ -35,8 +36,14 @@ public class Yggdrasil
             return; // dont set other variables
         }
 
-        args.put("--username",       auth.getSelectedProfile().getName());
-        args.put("--uuid",           auth.getSelectedProfile().getId().toString().replace("-", ""));
+        GameProfile profile = auth.getSelectedProfile();
+        if (profile == null)
+        {
+            LogManager.getLogger("FMLTWEAK").error("-- Login succeeded but no profile was selected for the account; keeping the supplied username");
+            return;
+        }
+        args.put("--username",       profile.getName());
+        args.put("--uuid",           profile.getId().toString().replace("-", ""));
         args.put("--accessToken",    auth.getAuthenticatedToken());
         args.put("--userProperties", auth.getUserProperties().toString());
     }
