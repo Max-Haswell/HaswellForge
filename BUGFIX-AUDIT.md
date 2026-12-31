@@ -890,12 +890,26 @@ VersionChecker) этим изменением не затронута.
 * Handshake state-машины — диспетчер/IS_LOCAL выставляются конструктором NetworkDispatcher до потока сообщений (AE).
 * `getEffectiveSide` — делегата не использует (определение по имени потока).
 
-## Версия (v43)
+## Сорок первый аудит (v44): AQ1–AQ2
 
-Релиз v43: внутренняя версия `ForgeVersion = 43.0.0.0`, тег и файлы — `v43`
-(`HaswellForge-v43.jar`, `HaswellForge-v43-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AQ1 | `ChestGenHooks.removeItem(null)` падал NPE на `item.isItemEqual` при непустом списке содержимого категории | Null-аргумент игнорируется в начале метода, как у соседних unregister-путей реестров |
+| AQ2 | `addItem(null)` клал null-элемент в содержимое категории: падение откладывалось до генерации сундуков, где `getItems` разыменовывал `orig.theItemId` без проверки — NPE в worldgen вместо отказа при добавлении; тот же NPE давало содержимое с null-стеком | Null добавляемый элемент отклоняется в `addItem`; `getItems` пропускает записи с null-содержимым/стеком |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLNetworkHandler.checkModList` — карты вызывающих не-null по построению (handshake-сообщения, bindServerListData; AG/AH).
+* `ChestGenHooks.getInfo` — неизвестная/нулевая категория автосоздаётся (HashMap допускает null-ключ).
+* `FMLCommonHandler` lifecycle-методы с делегатом (`handleServerStarted`, `onServerStart`) — вызываются только после beginLoading по построению жизненного цикла.
+* `NetworkDispatcher`/`FMLHandshakeClientState` — FML_DISPATCHER/IS_LOCAL выставляются конструктором до потока сообщений (AE).
+
+## Версия (v44)
+
+Релиз v44: внутренняя версия `ForgeVersion = 44.0.0.0`, тег и файлы — `v44`
+(`HaswellForge-v44.jar`, `HaswellForge-v44-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v42 — `ForgeVersion = 42.0.0.0`.
+релиз v43 — `ForgeVersion = 43.0.0.0`.
 
 ## Оформление релизов (правило)
 

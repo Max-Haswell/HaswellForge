@@ -168,6 +168,7 @@ public class ChestGenHooks
      */
     public void addItem(WeightedRandomChestContent item)
     {
+        if (item == null) return;
         contents.add(item);
     }
 
@@ -179,6 +180,7 @@ public class ChestGenHooks
      */
     public void removeItem(ItemStack item)
     {
+        if (item == null) return;
         Iterator<WeightedRandomChestContent> itr = contents.iterator();
         while(itr.hasNext())
         {
@@ -201,6 +203,7 @@ public class ChestGenHooks
 
         for (WeightedRandomChestContent orig : contents)
         {
+            if (orig == null || orig.theItemId == null) continue;
             Item item = orig.theItemId.getItem();
 
             if (item != null)
