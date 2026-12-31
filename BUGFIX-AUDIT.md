@@ -863,12 +863,26 @@ VersionChecker) этим изменением не затронута.
 * `SimpleIndexedCodec` (модовые сообщения) — контракт fromBytes у модов; обёртка чужих кодеков не навязывается.
 * `FMLFolderResourcePack`/`FMLFileResourcePack` — тонкие подклассы ваниллы; граница ресурсов — код мода, не сеть.
 
-## Версия (v41)
+## Тридцать девятый аудит (v42): AO1
 
-Релиз v41: внутренняя версия `ForgeVersion = 41.0.0.0`, тег и файлы — `v41`
-(`HaswellForge-v41.jar`, `HaswellForge-v41-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AO1 | Double-пути `Property` не были null-safe при null-значении (достижимо через публичный `setValue(null)`): `Double.parseDouble(null)` бросает NPE, а ловился только NumberFormatException — NPE уходил из `getDouble`/`getDouble(default)`, ломал поэлементный пропуск в `getDoubleList`/`isDoubleList` и ронял `isDefault()` на финальном `value.equals(...)` (у int-путей parseInt(null) даёт NFE и ловился; AG3 закрыл только isDoubleValue) | Перехват NPE рядом с NFE во всех double-геттерах/списках; null-значения в ветках типа и финальном сравнении `isDefault()` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `SimpleChannelHandlerWrapper` — хендлер null-валидируется конструктором (Preconditions); исключения хендлера идут в ERROR-лог с закрытием канала.
+* `EventBus` — сигнатура @SubscribeEvent (один аргумент типа Event) валидируется с понятным IAE при регистрации.
+* `ByteBufUtils.readVarInt` — maxSize enforced; writeVarShort — вызывающие передают неотрицательные длины пакетов.
+* `FluidIdRegistryMessageHandler` — карты сообщения инициализируются конструктором и дедуплицированы в Y1.
+* `GuiConfigEntries.DoubleEntry` — ввод ограничен, парсинг в catch(Throwable) (AE).
+
+## Версия (v42)
+
+Релиз v42: внутренняя версия `ForgeVersion = 42.0.0.0`, тег и файлы — `v42`
+(`HaswellForge-v42.jar`, `HaswellForge-v42-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v40 — `ForgeVersion = 40.0.0.0`.
+релиз v41 — `ForgeVersion = 41.0.0.0`.
 
 ## Оформление релизов (правило)
 

@@ -225,13 +225,13 @@ public class Property
         if (this.type == Type.BOOLEAN && this.isBooleanValue())
             return Boolean.parseBoolean(value) == Boolean.parseBoolean(defaultValue);
 
-        if (this.type == Type.INTEGER && this.isIntValue())
+        if (this.type == Type.INTEGER && this.isIntValue() && defaultValue != null)
             return Integer.parseInt(value) == Integer.parseInt(defaultValue);
 
-        if (this.type == Type.DOUBLE && this.isDoubleValue())
+        if (this.type == Type.DOUBLE && this.isDoubleValue() && defaultValue != null)
             return Double.parseDouble(value) == Double.parseDouble(defaultValue);
 
-        return value.equals(defaultValue);
+        return value == null ? defaultValue == null : value.equals(defaultValue);
     }
 
     /**
@@ -804,6 +804,10 @@ public class Property
         {
             return _default;
         }
+        catch (NullPointerException e)
+        {
+            return _default;
+        }
     }
 
     /**
@@ -819,6 +823,10 @@ public class Property
             return Double.parseDouble(value);
         }
         catch (NumberFormatException e)
+        {
+            return Double.parseDouble(defaultValue);
+        }
+        catch (NullPointerException e)
         {
             return Double.parseDouble(defaultValue);
         }
@@ -943,6 +951,10 @@ public class Property
             {
                 FMLLog.warning("Skipping malformed decimal value '%s' in config property %s", value, name);
             }
+            catch (NullPointerException e)
+            {
+                FMLLog.warning("Skipping malformed decimal value '%s' in config property %s", value, name);
+            }
         }
 
         double[] primitives = new double[tmp.size()];
@@ -969,6 +981,10 @@ public class Property
                     Double.parseDouble(value);
                 }
                 catch (NumberFormatException e)
+                {
+                    return false;
+                }
+                catch (NullPointerException e)
                 {
                     return false;
                 }
