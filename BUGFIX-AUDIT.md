@@ -534,12 +534,31 @@ VersionChecker) этим изменением не затронута.
 * `FMLCommonHandler.raiseException`/`handleServerStopped` — null-guard'ы делегата уже стоят.
 * `GameData` (missing-mappings) — строгие исключения по дизайну, перехватываются с понятным сообщением о повреждённом сейве.
 
-## Версия (v25)
+## Двадцать третий аудит (v26): Y1–Y4
 
-Релиз v25: внутренняя версия `ForgeVersion = 25.0.0.0`, тег и файлы — `v25`
-(`HaswellForge-v25.jar`, `HaswellForge-v25-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| Y1 | `FluidIdMapMessage.fromBytes`: жидкость с сервера, которой нет на клиенте, давала `fluidIds.put(null, …)` — NPE HashBiMap; дублирующийся id в пакете — IllegalArgumentException; отрицательный размер списка не проверялся | `ForgeMessage.FluidIdMapMessage` | Краш клиента при подключении к серверу с битым/чужим fluid-map (вход от любого сервера) | Неизвестные и дублирующиеся записи пропускаются с ERROR; отрицательный размер клампится в 0 |
+| Y2 | `logoFile` из mcmod.info мог быть явным JSON-null: `logoFile.isEmpty()` в GUI списка модов — NPE; `getPackImage()` дёргал `ImageIO.read(stream)` без проверки пустого имени и null-потока | `GuiModList`, `FMLFileResourcePack.getPackImage`, `FMLFolderResourcePack.getPackImage` | NPE при выборе мода с битым logoFile в списке модов | Null-guard'ы в трёх местах; пустой/отсутствующий логотип → null-картинка |
+| Y3 | `DimensionManager.setWorld` безоговорочно дёргал `MinecraftServer.getServer().worldTickTimes` — NPE вне жизненного цикла сервера | `DimensionManager.setWorld` | NPE при hotload/unload в краевых фазах запуска/остановки | Локальная переменная сервера с null-проверкой в обеих ветках |
+| Y4 | `DummyModContainer` с label/no-arg конструкторами оставляет `md == null` (сентинелы сортировщика), но `getModId`/`getName`/`getVersion`/`getDisplayVersion` разыменовывали md без проверки (в `toString` проверка была) | `DummyModContainer` | NPE публичного API контейнера | Null-safe фолбэки: modId — label или "dummy", name — label, version — "" |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Handshake-state классы (`FMLHandshakeClientState`/`ServerState`) — `FML_DISPATCHER`/`IS_LOCAL` выставляются в конструкторе `NetworkDispatcher` до потока сообщений; разыменования безопасны по построению.
+* `OreDictionary.registerOreImpl` — null name/ItemStack/Item и незарегистрированные предметы уже обработаны с bigWarning (v15).
+* `SimpleChannelHandlerWrapper` — null-ответ хендлера уже игнорируется штатно.
+* `ModListHelper`/`FileListHelper` — длина частей и null-списки файлов уже проверяются.
+* `ASMDataTable` — Guava-multimap геттеры не возвращают null (v13).
+* `sidedDelegate` разыменования в `FMLCommonHandler` — делегат выставляется в `beginLoading` до загрузки модов; горячие пути уже защищены (v19), поголовный свип пользы не даёт.
+* `ChannelRegistrationHandler` — только пробрасывает событие регистрации канала модам, реестр не мутирует.
+
+## Версия (v26)
+
+Релиз v26: внутренняя версия `ForgeVersion = 26.0.0.0`, тег и файлы — `v26`
+(`HaswellForge-v26.jar`, `HaswellForge-v26-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v24 — `ForgeVersion = 24.0.0.0`.
+релиз v25 — `ForgeVersion = 25.0.0.0`.
 
 ## Оформление релизов (правило)
 

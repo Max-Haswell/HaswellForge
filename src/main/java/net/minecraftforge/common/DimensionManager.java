@@ -197,17 +197,24 @@ public class DimensionManager
 
     public static void setWorld(int id, WorldServer world)
     {
+        MinecraftServer server = MinecraftServer.getServer();
         if (world != null)
         {
             worlds.put(id, world);
             weakWorldMap.put(world, world);
-            MinecraftServer.getServer().worldTickTimes.put(id, new long[100]);
+            if (server != null)
+            {
+                server.worldTickTimes.put(id, new long[100]);
+            }
             FMLLog.info("Loading dimension %d (%s) (%s)", id, world.getWorldInfo().getWorldName(), world.func_73046_m());
         }
         else
         {
             worlds.remove(id);
-            MinecraftServer.getServer().worldTickTimes.remove(id);
+            if (server != null)
+            {
+                server.worldTickTimes.remove(id);
+            }
             FMLLog.info("Unloading dimension %d", id);
         }
 

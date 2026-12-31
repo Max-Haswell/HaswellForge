@@ -64,7 +64,13 @@ public class FMLFolderResourcePack extends FolderResourcePack implements FMLCont
     @Override
     public BufferedImage getPackImage() throws IOException
     {
-        return ImageIO.read(getInputStreamByName(container.getMetadata().logoFile));
+        String logoFile = container.getMetadata().logoFile;
+        if (logoFile == null || logoFile.isEmpty())
+        {
+            return null;
+        }
+        InputStream stream = getInputStreamByName(logoFile);
+        return stream != null ? ImageIO.read(stream) : null;
     }
 
     @Override

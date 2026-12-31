@@ -69,10 +69,26 @@ public abstract class ForgeMessage {
         void fromBytes(ByteBuf bytes)
         {
             int listSize = bytes.readInt();
+            if (listSize < 0)
+            {
+                FMLLog.getLogger().log(Level.ERROR, "Server sent a negative fluid id list size {} - ignoring fluid id mapping", listSize);
+                listSize = 0;
+            }
             for (int i = 0; i < listSize; i++) {
                 String fluidName = ByteBufUtils.readUTF8String(bytes);
                 int fluidId = bytes.readInt();
-                fluidIds.put(FluidRegistry.getFluid(fluidName), fluidId);
+                Fluid fluid = FluidRegistry.getFluid(fluidName);
+                if (fluid == null)
+                {
+                    FMLLog.getLogger().log(Level.ERROR, "Server sent a fluid id mapping for unknown fluid {} - skipping", fluidName);
+                    continue;
+                }
+                if (fluidIds.containsValue(fluidId))
+                {
+                    FMLLog.getLogger().log(Level.ERROR, "Server sent a duplicate fluid id {} for fluid {} - skipping", fluidId, fluidName);
+                    continue;
+                }
+                fluidIds.put(fluid, fluidId);
             }
             // do we have a defaults list?
 

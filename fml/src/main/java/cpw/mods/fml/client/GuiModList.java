@@ -152,7 +152,7 @@ public class GuiModList extends GuiScreen
                 configModButton.enabled = false;
                 int shifty = 35;
                 String logoFile = selectedMod.getMetadata().logoFile;
-                if (!logoFile.isEmpty())
+                if (logoFile != null && !logoFile.isEmpty())
                 {
                     GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
                     TextureManager tm = mc.getTextureManager();
