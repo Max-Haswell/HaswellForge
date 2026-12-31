@@ -1140,6 +1140,10 @@ public class Configuration
 
     public ConfigCategory getCategory(String category)
     {
+        if (category == null)
+        {
+            throw new IllegalArgumentException("Config category name cannot be null");
+        }
         ConfigCategory ret = categories.get(category);
 
         if (ret == null)

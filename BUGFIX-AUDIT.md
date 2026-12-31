@@ -1,3 +1,26 @@
+# Правила ведения журнала аудита
+
+По каждой найденной ошибке обязательно расписывать две вещи — это правило
+действует для всех аудитов, строк SECURITY.md, коммитов и тел релизов:
+
+1. **Что за ошибка найдена** — в чём именно дефект (неверная проверка,
+   отсутствующий guard, неправильная обработка входных данных и т.п.),
+   при каких условиях она проявляется (какие входные данные, состояние
+   системы, поток или сценарий нужны), какой симптом даёт (исключение
+   с типом, краш, тихая потеря данных, неверное поведение) и где находится
+   в коде (файл, класс, метод).
+2. **Как она решена** — какое именно исправление внесено в код (проверка,
+   guard, замена API, логирование, изменение контракта), почему выбрано
+   это решение и как при этом сохранено поведение штатных путей.
+
+Дополнительно: проверенные области, признанные корректными, отдельной
+строкой заносятся в «Проверено и сознательно не изменено», чтобы та же
+находка не подавалась повторно как новая. Описание находки и решения
+дублируются в таблице раздела аудита, строке SECURITY.md и теле релиза;
+коммит в виде «vN (XX1–XXn): ...» ссылается на пункты.
+
+---
+
 # Аудит ошибок кода, второй проход (релиз v2)
 
 Документ фиксирует находки повторной проверки всего дерева исходников
@@ -708,12 +731,34 @@ VersionChecker) этим изменением не затронута.
 * `OreDictionary.getOreID(ItemStack)` — null-guarded.
 * `ArtifactVersionAdapter` — битые типы ловятся catch в MetadataCollection.from с ERROR-логом (v23).
 
-## Версия (v33)
+## Тридцать первый аудит (v34): AG1–AG3
 
-Релиз v33: внутренняя версия `ForgeVersion = 33.0.0.0`, тег и файлы — `v33`
-(`HaswellForge-v33.jar`, `HaswellForge-v33-client.jar`, drop-in копия для
+Перед аудитом в журнал внесено правило ведения: по каждой находке
+расписывать, что за ошибка (дефект, условия проявления, симптом, место
+в коде) и как она решена (изменение и обоснование, сохранение штатных
+путей). Ниже каждое исправление описано по этой схеме.
+
+| # | Что за ошибка (дефект, условия, симптом, место) | Как решена (изменение и обоснование) |
+|---|---|---|
+| AG1 | **Ошибка:** `FluidTank` не проверял знак количества. Условия: количество приходит из вычислений мода или из сетевого сообщения (FluidStack.amount с провода; NBT-путь закрыт AE3 в v32, но конструктор FluidStack и сетевые каналы по-прежнему пропускают отрицательные значения). Симптом: `drain(-100, true)` не только возвращал стак на -100, но и **увеличивал** содержимое бака на 100 (`fluid.amount -= drained` при отрицательном drained) — жидкость создавалась из ничего; `fill` стаком на -100 на пустом баке заводил отрицательное содержимое, на непустом — выкачивал бак через fill. Место: `FluidTank.fill`, `FluidTank.drain` (`src/main/java/net/minecraftforge/fluids/FluidTank.java`) | **Решение:** на входе обоих методов отсекать неположительные количества: `fill` при `resource.amount <= 0` возвращает 0 (как при null-resource), `drain` при `maxDrain <= 0` возвращает null (как при пустом баке). Штатные положительные пути не затронуты; FluidTank реализует только IFluidTank (fill + drain(int)), поэтому покрытие полное |
+| AG2 | **Ошибка:** `Configuration.getCategory(null)` падал NullPointerException посередине обработки иерархии. Условия: мод передаёт null-имя категории (например, из собственного конфига/настроек). Симптом: NPE на `category.contains(CATEGORY_SPLITTER)` после того, как `categories.get(null)` тихо вернул null; диагностика не указывает на причину. Место: `Configuration.getCategory` (`src/main/java/net/minecraftforge/common/config/Configuration.java`) | **Решение:** явная проверка в начале метода с IllegalArgumentException «Config category name cannot be null» — как и в других API-границах серий (v24 SimpleNetworkWrapper): ошибка программирования мода должна диагностироваться сразу и с понятным сообщением, а не NPE в глубине иерархии категорий. Все внутренние вызовы передают не-null литералы и не затронуты |
+| AG3 | **Ошибка:** `Property.isDoubleValue()` не был null-safe, в отличие от соседних `isIntValue`/`isBooleanValue`. Условия: property с null-значением (конструктор `Property(name, null, type)` или `set((String) null)`). Симптом: `Double.parseDouble(null)` бросает NullPointerException, который не ловится существующим catch(NumberFormatException) — `getDouble()` и проверка валидности падали NPE; у int-варианта parseInt(null) даёт NumberFormatException и ловился корректно. Место: `Property.isDoubleValue` (`src/main/java/net/minecraftforge/common/config/Property.java`) | **Решение:** явная проверка `value == null → false` перед парсингом — тот же паттерн, что у `isBooleanValue` (константное equalsIgnoreCase). После этого `getDouble(default)` штатно возвращает дефолт; поведение для не-null значений не изменилось |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLLaunchHandler.side()` — поле выставляется на этапе configure запуска до любых hook/мод-вызовов; вызовы до configure — вне жизненного цикла.
+* `FMLNetworkHandler.checkModList` — карты всегда не-null по построению вызывающих (handshake ModList, bindServerListData); NetworkModHolder.check на них безопасен.
+* `FMLInterModComms.enqueueMessage` — null source/target обрабатываются (findContainerFor null-safe с v19, isModLoaded(null) → false).
+* `Property.getBoolean/isBooleanValue` — null-safe по построению («true».equalsIgnoreCase(value)).
+* `Property.getInt` по int-пути — parseInt(null) даёт NFE и ловится в fallback (асимметрия с double закрыта AG3 — именно она и была находкой).
+* `Loader.readInjectedDependencies` — поля JSON без has()-проверок, но весь блок в catch(Exception): ERROR-лог и пропуск файла (файл пользовательский).
+
+## Версия (v34)
+
+Релиз v34: внутренняя версия `ForgeVersion = 34.0.0.0`, тег и файлы — `v34`
+(`HaswellForge-v34.jar`, `HaswellForge-v34-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v32 — `ForgeVersion = 32.0.0.0`.
+релиз v33 — `ForgeVersion = 33.0.0.0`.
 
 ## Оформление релизов (правило)
 

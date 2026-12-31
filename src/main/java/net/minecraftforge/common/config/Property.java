@@ -771,6 +771,10 @@ public class Property
      */
     public boolean isDoubleValue()
     {
+        if (value == null)
+        {
+            return false;
+        }
         try
         {
             Double.parseDouble(value);

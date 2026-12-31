@@ -101,7 +101,7 @@ public class FluidTank implements IFluidTank
     @Override
     public int fill(FluidStack resource, boolean doFill)
     {
-        if (resource == null)
+        if (resource == null || resource.amount <= 0)
         {
             return 0;
         }
@@ -158,7 +158,7 @@ public class FluidTank implements IFluidTank
     @Override
     public FluidStack drain(int maxDrain, boolean doDrain)
     {
-        if (fluid == null)
+        if (maxDrain <= 0 || fluid == null)
         {
             return null;
         }
