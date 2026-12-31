@@ -38,6 +38,7 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 import com.google.common.collect.HashMultimap;
+import com.google.common.collect.ImmutableBiMap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableMultiset;
@@ -634,12 +635,14 @@ public class Loader
      */
     public static boolean isModLoaded(String modname)
     {
-        return instance().namedMods.containsKey(modname) && instance().modController.getModState(instance.namedMods.get(modname))!=ModState.DISABLED;
+        return instance().namedMods.containsKey(modname) && instance().modController != null && instance().modController.getModState(instance.namedMods.get(modname))!=ModState.DISABLED;
     }
 
     public File getConfigDir()
     {
-        return canonicalConfigDir;
+        // canonicalConfigDir is only set by initializeLoader() at the start of loadMods();
+        // coremod/setup-phase callers need a usable path before that
+        return canonicalConfigDir != null ? canonicalConfigDir : new File(minecraftDir, "config");
     }
 
     public String getCrashInformation()
@@ -799,7 +802,7 @@ public class Loader
 
     public ModState getModState(ModContainer selectedMod)
     {
-        return modController.getModState(selectedMod);
+        return modController != null ? modController.getModState(selectedMod) : ModState.AVAILABLE;
     }
 
     public String getMCVersionString()
@@ -836,7 +839,7 @@ public class Loader
 
     public BiMap<ModContainer, Object> getModObjectList()
     {
-        return modController.getModObjectList();
+        return modController != null ? modController.getModObjectList() : ImmutableBiMap.<ModContainer, Object>of();
     }
 
     public BiMap<Object, ModContainer> getReversedModObjectList()
@@ -851,7 +854,7 @@ public class Loader
 
     public boolean isInState(LoaderState state)
     {
-        return modController.isInState(state);
+        return modController != null && modController.isInState(state);
     }
 
     public MinecraftDummyContainer getMinecraftModContainer()

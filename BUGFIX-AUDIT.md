@@ -782,12 +782,28 @@ VersionChecker) этим изменением не затронута.
 * `FMLNetworkHandler.channelPair` — инициализируется регистрацией FML-контейнера раньше любых handshake-вызовов.
 * Клиентские `.get().toString()` в config-GUI — типобезопасные Property.get() по построению.
 
-## Версия (v36)
+## Тридцать четвёртый аудит (v37): AJ1–AJ2
 
-Релиз v36: внутренняя версия `ForgeVersion = 36.0.0.0`, тег и файлы — `v36`
-(`HaswellForge-v36.jar`, `HaswellForge-v36-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AJ1 | Публичные запросы `Loader` (`isModLoaded`, `getModState`, `getModObjectList`, `isInState`) падали NPE до `loadMods()` — `modController` ещё null; окно реально: coremod/setup-фаза раньше loadMods, а соседи `getActiveModList`/`activeModContainer` guard уже имели | Null-guards с безопасными дефолтами как у соседей (false / AVAILABLE / пустая BiMap / false) |
+| AJ2 | `Loader.getConfigDir()` до `loadMods()` возвращал null (`canonicalConfigDir` выставляется только в `initializeLoader`): coremod, читающий каталог конфига на setup-фазе, получал NPE в `getPath()` или относительный путь-ловушку | Фолбэк `new File(minecraftDir, "config")`, пока канонический каталог не разрешён |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLDeobfuscatingRemapper.setup` — null-стрим SRG: явный IOException с именем ресурса + ERROR-лог.
+* `AdvancedModelLoader.loadModel` — проверки расширения/лоадера с IAE; null-resource — misuse вызывающего.
+* `FMLInjectionData.data()` — null minecraftHome даёт относительный путь в UsernameCache, не краш.
+* `MinecraftForge.addGrassSeed` + `ForgeHooks.getGrassSeed` — null-seed уже guard'ится при чтении.
+* `FMLCommonHandler.instance()` — INSTANCE ставится на launch-setup раньше coremod/мод-кода; pre-init окон у вызывающих нет.
+* `Loader.instance()` — лениво создаёт Loader, не null.
+
+## Версия (v37)
+
+Релиз v37: внутренняя версия `ForgeVersion = 37.0.0.0`, тег и файлы — `v37`
+(`HaswellForge-v37.jar`, `HaswellForge-v37-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v35 — `ForgeVersion = 35.0.0.0`.
+релиз v36 — `ForgeVersion = 36.0.0.0`.
 
 ## Оформление релизов (правило)
 
