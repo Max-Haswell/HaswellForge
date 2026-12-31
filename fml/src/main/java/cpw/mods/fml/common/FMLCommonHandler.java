@@ -52,6 +52,7 @@ import cpw.mods.fml.common.gameevent.InputEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
+import cpw.mods.fml.relauncher.FMLLaunchHandler;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.server.FMLServerHandler;
 
@@ -145,7 +146,9 @@ public class FMLCommonHandler
 
     public Side getSide()
     {
-        return sidedDelegate.getSide();
+        // sidedDelegate is only set by beginLoading(), which runs after coremod
+        // construction; FMLLaunchHandler.side is already set by then
+        return sidedDelegate != null ? sidedDelegate.getSide() : FMLLaunchHandler.side();
     }
 
     /**
@@ -303,12 +306,16 @@ public class FMLCommonHandler
     }
 
     public File getSavesDirectory() {
-        return sidedDelegate.getSavesDirectory();
+        // sidedDelegate is only set by beginLoading(), which runs after coremod
+        // construction; fall back to <minecraftHome>/saves before that
+        return sidedDelegate != null ? sidedDelegate.getSavesDirectory() : new File(Loader.instance().getConfigDir().getParentFile(), "saves");
     }
 
     public MinecraftServer getMinecraftServerInstance()
     {
-        return sidedDelegate.getServer();
+        // sidedDelegate is only set by beginLoading(), which runs after coremod
+        // construction; no server can exist before that either
+        return sidedDelegate != null ? sidedDelegate.getServer() : null;
     }
 
     public void showGuiScreen(Object clientGuiElement)

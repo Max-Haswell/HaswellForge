@@ -877,12 +877,25 @@ VersionChecker) этим изменением не затронута.
 * `FluidIdRegistryMessageHandler` — карты сообщения инициализируются конструктором и дедуплицированы в Y1.
 * `GuiConfigEntries.DoubleEntry` — ввод ограничен, парсинг в catch(Throwable) (AE).
 
-## Версия (v42)
+## Сороковой аудит (v43): AP1
 
-Релиз v42: внутренняя версия `ForgeVersion = 42.0.0.0`, тег и файлы — `v42`
-(`HaswellForge-v42.jar`, `HaswellForge-v42-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AP1 | Публичные запросы `FMLCommonHandler` (`getSide`, `getSavesDirectory`, `getMinecraftServerInstance`) падали NPE до `beginLoading()`: `sidedDelegate` выставляется только в `beginLoading`, а coremod-классы конструируются раньше — в `FMLLaunchHandler.setupHome` при загрузке coremod'ов | Null-guards с корректными для этого окна значениями: сторона — из уже выставленного `FMLLaunchHandler.side`, saves — `<minecraftHome>/saves` через конфиг-каталог, сервер — null (раньше beginLoading его существовать не может) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `GameData.injectWorldIDMap` + реестр — сетевые id ограничены maxId реестра (RuntimeException при превышении), отрицательные получают автоназначение; границ OOM нет (BitSet).
+* `activateSubstitution` — неизвестные имена сетевых подстановок игнорируются; null-оригинал недостижим при зарегистрированной подстановке.
+* Handshake state-машины — диспетчер/IS_LOCAL выставляются конструктором NetworkDispatcher до потока сообщений (AE).
+* `getEffectiveSide` — делегата не использует (определение по имени потока).
+
+## Версия (v43)
+
+Релиз v43: внутренняя версия `ForgeVersion = 43.0.0.0`, тег и файлы — `v43`
+(`HaswellForge-v43.jar`, `HaswellForge-v43-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v41 — `ForgeVersion = 41.0.0.0`.
+релиз v42 — `ForgeVersion = 42.0.0.0`.
 
 ## Оформление релизов (правило)
 
