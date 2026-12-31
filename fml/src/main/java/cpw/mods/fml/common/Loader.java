@@ -802,7 +802,7 @@ public class Loader
 
     public ModState getModState(ModContainer selectedMod)
     {
-        return modController != null ? modController.getModState(selectedMod) : ModState.AVAILABLE;
+        return modController != null && selectedMod != null ? modController.getModState(selectedMod) : ModState.AVAILABLE;
     }
 
     public String getMCVersionString()

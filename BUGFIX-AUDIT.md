@@ -810,12 +810,26 @@ VersionChecker) этим изменением не затронута.
 * `SplashProgress.Texture` — frames==0 по пользовательскому forgeTexture возможен, но конструктор ловится catch-all splash-потока (лог, игра продолжается); файл полностью подконтролен пользователю.
 * `FMLCommonHandler.findContainerFor` — цепочка через getReversedModObjectList теперь безопасна после AJ1 (пустая карта до loadMods).
 
-## Версия (v38)
+## Тридцать шестой аудит (v39): AL1
 
-Релиз v38: внутренняя версия `ForgeVersion = 38.0.0.0`, тег и файлы — `v38`
-(`HaswellForge-v38.jar`, `HaswellForge-v38-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AL1 | `Loader.getModState(null)` падал NPE внутри `LoadController.getModState` (`selectedMod.getModId()`) при живом контроллере; триггер — штатный chained-lookup `getModState(getIndexedModList().get(unknownId))` | `selectedMod == null` → `ModState.AVAILABLE` (тот же дефолт, что у LoadController для неизвестных модов) на границе Loader |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ProgressManager.pop` — deprecated unstable API; внутренние балансы Loader соблюдены.
+* `FluidRegistry` геттеры — null-толерантны (HashBiMap + Integer-check).
+* `AccessTransformer` конфиг — размер строки проверяется с именем линии в исключении (осознанно).
+* `SimpleNetworkWrapper` wrong-side send — отклоняется OutboundTarget-валидацией на записи.
+* `CoreModManager` — `FMLLaunchHandler.side` выставляется configure'ом раньше загрузки coremod'ов.
+
+## Версия (v39)
+
+Релиз v39: внутренняя версия `ForgeVersion = 39.0.0.0`, тег и файлы — `v39`
+(`HaswellForge-v39.jar`, `HaswellForge-v39-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v37 — `ForgeVersion = 37.0.0.0`.
+релиз v38 — `ForgeVersion = 38.0.0.0`.
 
 ## Оформление релизов (правило)
 
