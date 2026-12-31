@@ -285,7 +285,7 @@ public class LoadController
             for (ModState state : modStates.get(mc.getModId()))
                 ret.append(state.getMarker());
 
-            ret.append("\t").append(mc.getModId()).append("{").append(mc.getVersion()).append("} [").append(mc.getName()).append("] (").append(mc.getSource().getName()).append(") ");
+            ret.append("\t").append(mc.getModId()).append("{").append(mc.getVersion()).append("} [").append(mc.getName()).append("] (").append(mc.getSource() != null ? mc.getSource().getName() : "unknown").append(") ");
         }
     }
 

@@ -45,6 +45,10 @@ public class FMLLaunchHandler
         {
             INSTANCE = new FMLLaunchHandler(launchLoader, tweaker);
         }
+        else if (INSTANCE.classLoader != launchLoader || INSTANCE.tweaker != tweaker)
+        {
+            FMLRelaunchLog.warning("Ignoring duplicate FML launch configuration: FML is already configured");
+        }
         return INSTANCE;
 
     }

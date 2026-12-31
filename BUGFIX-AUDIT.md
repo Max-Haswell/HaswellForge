@@ -348,11 +348,35 @@ VersionChecker) этим изменением не затронута.
 * `BiomeManager.TrackedList` — `isModded` не отслеживает удаление через итераторы; внутренний трекинг, на поведение не влияет.
 * `VersionRange`/`Restriction` — в этом проходе подтверждающих дефектов не найдено (покрыты C-аудитами).
 
-## Версия (v16)
+## Четырнадцатый аудит (v17): O1–O7
 
-Релиз v16: внутренняя версия `ForgeVersion = 16.0.0.0`, тег и файлы — `v16`
-(`HaswellForge-v16.jar`, `HaswellForge-v16-client.jar`, drop-in копия для
-GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`).
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| O1 | Счётчик сетевых id модов был обычным `static int assignedIds++` без синхронизации; имя хендлер-метода из аннотации резалось `substring(0, indexOf('('))` без проверки | `NetworkModHolder` | При параллельной регистрации модов два хендлера могли получить одинаковый localId; имя метода без `(` давало `StringIndexOutOfBoundsException` (substring до -1) на старте | `AtomicInteger.getAndIncrement()`; имя режется только при `paren >= 0` |
+| O2 | `target.getAnnotation(SidedProxy.class)` мог вернуть null (поле без аннотации, но с ASM-записью), следующая строка падала NPE без контекста | `ProxyInjector` | NPE вместо понятной ошибки о поле без `@SidedProxy` | Null-guard с ERROR-логом и `LoaderException` с именем класса и поля |
+| O3 | Конструктор `ShapedOreRecipe`: пустой/null рецепт, флаг mirrored без формы, непарная последняя пара символ/ингредиент роняли AIOOBE голым исключением | `ShapedOreRecipe` | AIOOBE без контекста рецепта на кривых вызовах из модов | Проверки длины: пустой рецепт, mirrored без следующего элемента, непарный хвостовой ингредиент → `RuntimeException` с дампом рецепта («Invalid shaped ore recipe: …») |
+| O4 | `printModStates` дёргал `mc.getSource().getName()` без проверки — у части контейнеров source равен null | `LoadController.printModStates` | NPE внутри генерации crash-report — краш при краше, без FML-секции в отчёте | Null-guard: `unknown` вместо имени файла |
+| O5 | В сообщении об ошибке ObjectHolder печаталось `field.getClass().getName()` — имя класса `java.lang.reflect.Field`, а не класса-владельца поля | `ObjectHolderRef` | Диагностика указывала не на то место | `field.getDeclaringClass().getName()` |
+| O6 | Та же ошибка в логе ItemStackHolderRef: `field.getClass().getName()` вместо класса-владельца | `ItemStackHolderRef` | Лог об ошибке обработки @ItemStackHolder вёл не на тот класс | `field.getDeclaringClass().getName()` |
+| O7 | Повторная конфигурация запуска (`configureForClientLaunch`/`configureForServerLaunch` со вторым лоадером/твикером) молча игнорировалась — первый экземпляр оставался без единого следа в логе | `FMLLaunchHandler.instance` | Тихая потеря второй конфигурации при необычных лаунчерах | WARN в FMLRelaunchLog при попытке переконфигурации с другим лоадером/твикером |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ByteBufUtils` — `readVarInt` ограничен maxSize, отрицательные длины невозможны (проверено в начале прохода).
+* `LanguageRegistry` — все потоки закрываются в finally (langStream, zip, FileInputStream-ы); `StringTranslate.parseLangFile`/`inject` полагаются на закрытие ZipFile в finally вызывающего кода.
+* `Loader.sortModList`/`identifyDuplicates` — сортировка и поиск дублей корректны (TreeMultimap с компаратором по modId, ModSortingException обрабатывается с логом цикла).
+* `EnumHelper.addEnum` — публичные пути без $VALUES логируют поля и возвращают null последовательно; семеня не меняли (вызывающие моды сами проверяют результат).
+* `FluidRegistry` — `getFluid*` null-толерантны (HashBiMap), `isFluidDefault(null)` безопасен.
+* `EventBus` — регистрация слушателей и проброс исключений корректны (B5–B6 ранее).
+* `SimpleNetworkWrapper` — отправки синхронизированы на channels, как задумано; замечаний нет.
+* `FMLServerHandler`/`FMLLaunchHandler` — кроме O7, дефектов, требующих правок, не найдено.
+
+## Версия (v17)
+
+Релиз v17: внутренняя версия `ForgeVersion = 17.0.0.0`, тег и файлы — `v17`
+(`HaswellForge-v17.jar`, `HaswellForge-v17-client.jar`, drop-in копия для
+GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
+релиз v16 — `ForgeVersion = 16.0.0.0`.
 
 ## Оформление релизов (правило)
 

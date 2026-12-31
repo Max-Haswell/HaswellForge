@@ -83,7 +83,7 @@ public class NetworkModHolder
             return String.format("Invoking method %s", checkHandler.getName());
         }
     }
-    private static int assignedIds = 1;
+    private static final java.util.concurrent.atomic.AtomicInteger assignedIds = new java.util.concurrent.atomic.AtomicInteger(1);
 
     private int localId;
     private int networkId;
@@ -101,7 +101,7 @@ public class NetworkModHolder
     public NetworkModHolder(ModContainer container)
     {
         this.container = container;
-        this.localId = assignedIds++;
+        this.localId = assignedIds.getAndIncrement();
         this.networkId = this.localId;
     }
     public NetworkModHolder(ModContainer container, NetworkChecker checker)
@@ -129,7 +129,11 @@ public class NetworkModHolder
             if (vch.getClassName().equals(modClass.getName()))
             {
                 networkCheckHandlerMethod = vch.getObjectName();
-                networkCheckHandlerMethod = networkCheckHandlerMethod.substring(0,networkCheckHandlerMethod.indexOf('('));
+                int paren = networkCheckHandlerMethod.indexOf('(');
+                if (paren >= 0)
+                {
+                    networkCheckHandlerMethod = networkCheckHandlerMethod.substring(0, paren);
+                }
                 break;
             }
         }

@@ -53,6 +53,11 @@ public class ProxyInjector
                 target.setAccessible(true);
 
                 SidedProxy annotation = target.getAnnotation(SidedProxy.class);
+                if (annotation == null)
+                {
+                    FMLLog.severe("Attempted to load a proxy type into %s.%s but the field has no @SidedProxy annotation", targ.getClassName(), targ.getObjectName());
+                    throw new LoaderException(String.format("Attempted to load a proxy type into %s.%s but the field has no @SidedProxy annotation", targ.getClassName(), targ.getObjectName()));
+                }
                 if (!Strings.isNullOrEmpty(annotation.modId()) && !annotation.modId().equals(mod.getModId()))
                 {
                     FMLLog.fine("Skipping proxy injection for %s.%s since it is not for mod %s", targ.getClassName(), targ.getObjectName(), mod.getModId());

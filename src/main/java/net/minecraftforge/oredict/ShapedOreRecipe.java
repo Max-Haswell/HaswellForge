@@ -35,9 +35,18 @@ public class ShapedOreRecipe implements IRecipe
         String shape = "";
         int idx = 0;
 
+        if (recipe == null || recipe.length == 0)
+        {
+            throw new RuntimeException("Invalid shaped ore recipe: no recipe specification");
+        }
+
         if (recipe[idx] instanceof Boolean)
         {
             mirrored = (Boolean)recipe[idx];
+            if (idx + 1 >= recipe.length)
+            {
+                throw new RuntimeException("Invalid shaped ore recipe: mirrored flag without a shape");
+            }
             if (recipe[idx+1] instanceof Object[])
             {
                 recipe = (Object[])recipe[idx+1];
@@ -86,6 +95,16 @@ public class ShapedOreRecipe implements IRecipe
 
         for (; idx < recipe.length; idx += 2)
         {
+            if (idx + 1 >= recipe.length)
+            {
+                String ret = "Invalid shaped ore recipe: ";
+                for (Object tmp :  recipe)
+                {
+                    ret += tmp + ", ";
+                }
+                ret += output;
+                throw new RuntimeException(ret);
+            }
             Character chr = (Character)recipe[idx];
             Object in = recipe[idx + 1];
 
