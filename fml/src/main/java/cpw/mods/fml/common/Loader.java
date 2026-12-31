@@ -913,7 +913,8 @@ public class Loader
 
     public Map<String,String> getCustomModProperties(String modId)
     {
-        return getIndexedModList().get(modId).getCustomModProperties();
+        ModContainer container = getIndexedModList().get(modId);
+        return container == null ? java.util.Collections.<String, String>emptyMap() : container.getCustomModProperties();
     }
 
     boolean checkRemoteModList(Map<String, String> modList, Side side)

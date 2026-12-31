@@ -18,6 +18,7 @@ import io.netty.handler.codec.MessageToMessageCodec;
 import io.netty.util.AttributeKey;
 
 import java.util.EnumMap;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -152,6 +153,17 @@ public enum NetworkRegistry
         {
             throw new RuntimeException("Channel name " + name + " is reserved");
         }
+        if (handlers == null)
+        {
+            throw new RuntimeException("Channel handlers must not be null");
+        }
+        for (ChannelHandler handler : handlers)
+        {
+            if (handler == null)
+            {
+                throw new RuntimeException("Channel handler must not be null");
+            }
+        }
         EnumMap<Side,FMLEmbeddedChannel> result = Maps.newEnumMap(Side.class);
 
         for (Side side : Side.values())
@@ -209,6 +221,17 @@ public enum NetworkRegistry
         if (name.startsWith("MC|") || name.startsWith("\u0001") || (name.startsWith("FML") && !("FML".equals(container.getModId()))))
         {
             throw new RuntimeException("Channel name " + name + " is reserved");
+        }
+        if (handlers == null)
+        {
+            throw new RuntimeException("Channel handlers must not be null");
+        }
+        for (ChannelHandler handler : handlers)
+        {
+            if (handler == null)
+            {
+                throw new RuntimeException("Channel handler must not be null");
+            }
         }
         EnumMap<Side,FMLEmbeddedChannel> result = Maps.newEnumMap(Side.class);
 
@@ -301,6 +324,7 @@ public enum NetworkRegistry
      */
     public boolean hasChannel(String channelName, Side source)
     {
+        if (channelName == null || source == null) return false;
         return channels.get(source).containsKey(channelName);
     }
 
@@ -339,6 +363,7 @@ public enum NetworkRegistry
      */
     public Set<String> channelNamesFor(Side side)
     {
+        if (side == null) return Collections.emptySet();
         return channels.get(side).keySet();
     }
 

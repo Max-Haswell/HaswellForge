@@ -35,7 +35,7 @@ public class ItemFluidContainer extends Item implements IFluidContainerItem
     @Override
     public FluidStack getFluid(ItemStack container)
     {
-        if (container.stackTagCompound == null || !container.stackTagCompound.hasKey("Fluid"))
+        if (container == null || container.stackTagCompound == null || !container.stackTagCompound.hasKey("Fluid"))
         {
             return null;
         }
@@ -51,7 +51,7 @@ public class ItemFluidContainer extends Item implements IFluidContainerItem
     @Override
     public int fill(ItemStack container, FluidStack resource, boolean doFill)
     {
-        if (resource == null)
+        if (container == null || resource == null)
         {
             return 0;
         }
@@ -101,6 +101,19 @@ public class ItemFluidContainer extends Item implements IFluidContainerItem
         NBTTagCompound fluidTag = container.stackTagCompound.getCompoundTag("Fluid");
         FluidStack stack = FluidStack.loadFluidStackFromNBT(fluidTag);
 
+        if (stack == null)
+        {
+            NBTTagCompound newFluidTag = resource.writeToNBT(new NBTTagCompound());
+            if (capacity < resource.amount)
+            {
+                newFluidTag.setInteger("Amount", capacity);
+                container.stackTagCompound.setTag("Fluid", newFluidTag);
+                return capacity;
+            }
+            container.stackTagCompound.setTag("Fluid", newFluidTag);
+            return resource.amount;
+        }
+
         if (!stack.isFluidEqual(resource))
         {
             return 0;
@@ -124,7 +137,7 @@ public class ItemFluidContainer extends Item implements IFluidContainerItem
     @Override
     public FluidStack drain(ItemStack container, int maxDrain, boolean doDrain)
     {
-        if (container.stackTagCompound == null || !container.stackTagCompound.hasKey("Fluid"))
+        if (container == null || container.stackTagCompound == null || !container.stackTagCompound.hasKey("Fluid"))
         {
             return null;
         }

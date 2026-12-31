@@ -572,12 +572,31 @@ VersionChecker) этим изменением не затронута.
 * `sidedDelegate` разыменования — делегат ставится в `beginLoading` до мод-кода (см. v26).
 * Поля `ModMetadata` инициализированы дефолтами; явные JSON-null для строк — ответственность guard'ов в точках потребления (Y2, Z2).
 
-## Версия (v27)
+## Двадцать пятый аудит (v28): AA1–AA4
 
-Релиз v27: внутренняя версия `ForgeVersion = 27.0.0.0`, тег и файлы — `v27`
-(`HaswellForge-v27.jar`, `HaswellForge-v27-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AA1 | `ItemFluidContainer.fill` в doFill-ветке не проверял null результата `loadFluidStackFromNBT` (битый/неизвестный Fluid-тег в стеке): `stack.isFluidEqual` — NPE; в !doFill-ветке проверка была. Плюс методы падали NPE на null-контейнере | `ItemFluidContainer` (getFluid/fill/drain) | NPE при заполнении контейнера с повреждённым тегом жидкости | Null-stack трактуется как пустой контейнер (тег перезаписывается новой жидкостью); guard'ы null-контейнера во всех трёх методах |
+| AA2 | `Loader.getCustomModProperties(modId)` для незагруженного мода падал голым NPE на разыменовании результата карты | `Loader.getCustomModProperties` | NPE публичного API | Неизвестный modId → пустая карта |
+| AA3 | `hasChannel`/`channelNamesFor` с null-стороной (и null-имени канала) падали NPE на `channels.get(null)` / CHM containsKey(null) — вразрез с уже исправленным `getChannel` (v23) | `NetworkRegistry` | NPE публичного API | Guard'ы: null → false / пустое множество |
+| AA4 | `newChannel(name, handlers)` с null-массивом или null-элементом handlers падал голым NPE глубоко в Netty при создании EmbeddedChannel | `NetworkRegistry.newChannel` (обе перегрузки) | Криптичный NPE вместо понятной ошибки регистрации канала | Валидация handlers в едином стиле с существующими проверками (RuntimeException с причиной) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Статики `FluidContainerRegistry` — null-guard'ы уже стоят во всех публичных методах.
+* `VillagerRegistry` — null-хендлеры падают сразу при регистрации (Guava multimap / getComponentClass), отложенных падений нет.
+* `Loader.getFMLBrandingProperties` — отсутствующий ресурс корректно даёт пустые свойства (NPE загрузки перехватывается).
+* `readInjectedDependencies` — весь парсинг в try/catch с ERROR и полным пропуском файла.
+* `MarkerTransformer` — размер частей строки конфигурации проверяется с понятной ошибкой.
+* `FMLSecurityManager` — deny-by-design, короткая реализация.
+* `Event`/`ListenerList` — границы и phase обрабатываются по построению.
+
+## Версия (v28)
+
+Релиз v28: внутренняя версия `ForgeVersion = 28.0.0.0`, тег и файлы — `v28`
+(`HaswellForge-v28.jar`, `HaswellForge-v28-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v26 — `ForgeVersion = 26.0.0.0`.
+релиз v27 — `ForgeVersion = 27.0.0.0`.
 
 ## Оформление релизов (правило)
 
