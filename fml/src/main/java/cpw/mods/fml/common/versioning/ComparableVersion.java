@@ -376,6 +376,10 @@ public class ComparableVersion
 
     public final void parseVersion( String version )
     {
+        if ( version == null )
+        {
+            version = "";
+        }
         this.value = version;
 
         items = new ListItem();

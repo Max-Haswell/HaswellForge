@@ -685,12 +685,35 @@ VersionChecker) этим изменением не затронута.
 * Циклы ModList/RegistryRemap в FMLHandshakeMessage ограничены исчерпанием пакета.
 * Все шесть сайтов `getServer()`/`getMinecraftServerInstance()` в локальные переменные — null-checked (повторная сверка после AD2/AD3).
 
-## Версия (v32)
+## Тридцатый аудит (v33): AF1–AF4
 
-Релиз v32: внутренняя версия `ForgeVersion = 32.0.0.0`, тег и файлы — `v32`
-(`HaswellForge-v32.jar`, `HaswellForge-v32-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AF1 | `ComparableVersion.parseVersion(null)` → NPE на `version.toLowerCase`. Null-версия реальна: явный `"version": null` в mcmod.info (Gson зануляет поле вопреки дефолту `""`) и dummy-контейнеры без extraData | `ComparableVersion.parseVersion` | NPE при сортировке/проверке зависимостей мода с битой версией | Null трактуется как пустая строка на входе parseVersion |
+| AF2 | Явные JSON-null в mcmod.info зануляли поля ModMetadata вопреки безопасным дефолтам: `authorList` (NPE в Joiner у getAuthorList), `dependencies/dependants/requiredMods` (NPE в ModSorter/Loader), `name` и прочие строки (null в GUI/сообщения) | `MetadataCollection.parseModMetadataList` | Краши на битом mcmod.info вместо дефолтов | Нормализация null-полей (строки → "", коллекции → пустые) при парсинге, рядом с Z1-проверкой modid |
+| AF3 | `getMetadataForId` для отсутствующего ресурса создавал dummy-метаданные с null name/version (вызовы с null extraData — MCP, optifine) | `MetadataCollection.getMetadataForId` | Null-имя/версия у dummy-контейнеров протекали в GUI и version-сравнения | Dummy: name → modId, version → "" при отсутствии |
+| AF4 | `ModMetadata.getAuthorList()`: `Joiner.join(authorList)` без защиты — null-список или null-элементы (программные метаданные в обход парсера) давали NPE | `ModMetadata.getAuthorList` | GUI-список модов падал на битых авторах | Null-список → "", null-элементы пропускаются (skipNulls) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ForgeVersion` — стаб без загрузки ресурсов (update-check удалён в v4); статическая инициализация безопасна.
+* `VersionRange.createFromVersionSpec(null)` возвращает null по контракту; `createFromVersion` при null-версии теперь проходит через AF1-guard.
+* `screenshots` — поле никем не читается (только присваивается в FMLContainer/ForgeModContainer), краш-пути нет.
+* `FMLModContainer.getName` — metadata==null уже обрабатывается (v20); null-имя после AF2/AF3 не возникает из штатных путей.
+* `LoadController.disableMod` — `errors.get(modId)` на Multimap никогда не null.
+* `eventChannels.get(modId)` в dispatchStateEvent — инвариант построения (шина есть у каждого мода из modList) соблюдён.
+* `Loader.readInjectedDependencies` — JSON-поля без has()-проверок, но весь блок в catch(Exception) с ERROR-логом и пропуском файла.
+* `ASMDataTable.getAll` — SetMultimap.get() никогда не возвращает null.
+* `NetworkDispatcher.channelRead0` — instanceof-диспетч с fireChannelRead для необработанного.
+* `OreDictionary.getOreID(ItemStack)` — null-guarded.
+* `ArtifactVersionAdapter` — битые типы ловятся catch в MetadataCollection.from с ERROR-логом (v23).
+
+## Версия (v33)
+
+Релиз v33: внутренняя версия `ForgeVersion = 33.0.0.0`, тег и файлы — `v33`
+(`HaswellForge-v33.jar`, `HaswellForge-v33-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v31 — `ForgeVersion = 31.0.0.0`.
+релиз v32 — `ForgeVersion = 32.0.0.0`.
 
 ## Оформление релизов (правило)
 

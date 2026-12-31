@@ -68,7 +68,7 @@ public class ModMetadata
 
     public String getAuthorList()
     {
-        return Joiner.on(", ").join(authorList);
+        return authorList == null ? "" : Joiner.on(", ").skipNulls().join(authorList);
     }
 
     public String getChildModList()
