@@ -141,6 +141,7 @@ public class EventBus implements IEventExceptionHandler
 
     public boolean post(Event event)
     {
+        if (event == null) return false;
         IEventListener[] listeners = event.getListenerList().getListeners(busID);
         int index = 0;
         try

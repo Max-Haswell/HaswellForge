@@ -513,12 +513,33 @@ VersionChecker) этим изменением не затронута.
 * Хвост `GameData` (registerBlock/registerItem) — строгие исключения fail-fast по дизайну реестра.
 * `MetadataCollection` — битый JSON уже перехватывается с логом (контекст для прочих исключений добавлен в v23).
 
-## Версия (v24)
+## Двадцать второй аудит (v25): X1–X5
 
-Релиз v24: внутренняя версия `ForgeVersion = 24.0.0.0`, тег и файлы — `v24`
-(`HaswellForge-v24.jar`, `HaswellForge-v24-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| X1 | `registerFuelHandler(null)` клал null в список хендлеров — каждый последующий запрос топлива печи падал NPE в цикле | `GameRegistry.registerFuelHandler` / `getFuelValue` | NPE при любом обращении к топливу после ошибочной регистрации | Null-guard при регистрации: WARN + отказ |
+| X2 | `lookupFluidForBlock(null)` — NPE HashBiMap (null-ключи запрещены) | `FluidRegistry.lookupFluidForBlock` | NPE публичного API | Guard: null → return null |
+| X3 | `registerProviderType(id, null, …)` записывал null-провайдер: `containsKey` после этого врал, создание провайдера измерению падало глубже | `DimensionManager.registerProviderType` | Отложенный NPE вместо отказа по контракту (`false` при невалидном вводе) | Null-guard → return false |
+| X4 | `getSigningCertificate()`: `certificates[0]` без проверки длины и без проверки null CodeSource — AIOOBE/NPE (в `MinecraftDummyContainer` проверка длины уже была, в остальных двух контейнерах — нет) | `FMLContainer`, `ForgeModContainer` | Краш при получении сертификата для классов без CodeSource/сертификатов | Null-safe CodeSource + проверка `length > 0` |
+| X5 | `EventBus.post(null)` — голый NPE на `event.getListenerList()` | `EventBus.post` | NPE публичного API | Guard: null → return false |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Патчи классов Minecraft (243 файла в `patches/`) — grep по добавленным строкам на parse/charAt/split-паттерны чист, кроме уже защищённого `NBTSizeTracker`.
+* `AccessTransformer` — размер частей строки AT (2–3) и `parenIdx > 0` уже проверяются с понятной ошибкой.
+* `LoadController.findActiveContainerFromStack` — `packageOwners` это ListMultimap: `containsKey` гарантирует непустой список.
+* Парсинг зависимостей в `Loader` (`depparts`) — проверка размера уже стоит, parseFailure обрабатывается штатно.
+* Хук-методы `ForgeHooks` (`onPickBlock`, `getTotalArmorValue` и др.) — вызываются патчами с гарантированно не-null аргументами; контракты внутренние.
+* `FluidStack` конструкторы — null/unregistered жидкость уже отклоняется IllegalArgumentException с bigWarning.
+* `FMLCommonHandler.raiseException`/`handleServerStopped` — null-guard'ы делегата уже стоят.
+* `GameData` (missing-mappings) — строгие исключения по дизайну, перехватываются с понятным сообщением о повреждённом сейве.
+
+## Версия (v25)
+
+Релиз v25: внутренняя версия `ForgeVersion = 25.0.0.0`, тег и файлы — `v25`
+(`HaswellForge-v25.jar`, `HaswellForge-v25-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v23 — `ForgeVersion = 23.0.0.0`.
+релиз v24 — `ForgeVersion = 24.0.0.0`.
 
 ## Оформление релизов (правило)
 

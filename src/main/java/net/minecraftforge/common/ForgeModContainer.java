@@ -373,7 +373,8 @@ public class ForgeModContainer extends DummyModContainer implements WorldAccessC
     @Override
     public Certificate getSigningCertificate()
     {
-        Certificate[] certificates = getClass().getProtectionDomain().getCodeSource().getCertificates();
-        return certificates != null ? certificates[0] : null;
+        java.security.CodeSource codeSource = getClass().getProtectionDomain().getCodeSource();
+        Certificate[] certificates = codeSource != null ? codeSource.getCertificates() : null;
+        return certificates != null && certificates.length > 0 ? certificates[0] : null;
     }
 }

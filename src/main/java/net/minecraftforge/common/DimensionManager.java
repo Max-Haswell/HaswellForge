@@ -49,6 +49,10 @@ public class DimensionManager
 
     public static boolean registerProviderType(int id, Class<? extends WorldProvider> provider, boolean keepLoaded)
     {
+        if (provider == null)
+        {
+            return false;
+        }
         if (providers.containsKey(id))
         {
             return false;

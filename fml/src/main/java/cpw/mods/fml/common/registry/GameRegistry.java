@@ -304,6 +304,11 @@ public class GameRegistry
 
     public static void registerFuelHandler(IFuelHandler handler)
     {
+        if (handler == null)
+        {
+            FMLLog.warning("Cannot register a null fuel handler");
+            return;
+        }
         fuelHandlers.add(handler);
     }
     public static int getFuelValue(ItemStack itemStack)

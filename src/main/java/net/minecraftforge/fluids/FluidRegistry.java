@@ -286,6 +286,10 @@ public abstract class FluidRegistry
 
     public static Fluid lookupFluidForBlock(Block block)
     {
+        if (block == null)
+        {
+            return null;
+        }
         if (fluidBlocks == null)
         {
             BiMap<Block, Fluid> tmp = HashBiMap.create();
