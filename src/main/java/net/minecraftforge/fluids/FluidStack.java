@@ -90,7 +90,12 @@ public class FluidStack
         {
             return null;
         }
-        FluidStack stack = new FluidStack(FluidRegistry.getFluid(fluidName), nbt.getInteger("Amount"));
+        int amount = nbt.getInteger("Amount");
+        if (amount <= 0)
+        {
+            return null;
+        }
+        FluidStack stack = new FluidStack(FluidRegistry.getFluid(fluidName), amount);
 
         if (nbt.hasKey("Tag"))
         {

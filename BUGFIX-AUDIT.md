@@ -654,12 +654,43 @@ VersionChecker) этим изменением не затронута.
 * `ZipperUtil.zip` listFiles — уже guarded (v30-проверка повторно подтверждена).
 * Vanilla-патчи (322 файла): паттернов values()[]/parseInt/charAt(0)/substring(1) не найдено.
 
-## Версия (v31)
+## Двадцать девятый аудит (v32): AE1–AE4
 
-Релиз v31: внутренняя версия `ForgeVersion = 31.0.0.0`, тег и файлы — `v31`
-(`HaswellForge-v31.jar`, `HaswellForge-v31-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AE1 | `readUTF8String`: длина строки с провода использовалась без сверки с оставшимися байтами пакета — усечённый/крафтовый пакет давал IndexOutOfBounds из Netty вместо диагностируемой ошибки декодирования | `ByteBufUtils.readUTF8String` | IOOBE в кодеке на битом пакете (handshake и simpleimpl-сообщения модов) | Проверка `len < 0 || len > readableBytes` → DecoderException с длиной и остатком |
+| AE2 | `UsernameCache.load`: JSON с null-значением (`"uuid": null`) → `ConcurrentHashMap.putAll` бросал NPE, не ловившийся catch (JsonSyntax/IOException) | `UsernameCache.load` | Краш на старте по битой руке usernamecache.json вместо пропуска записи | Поэлементная загрузка с проверкой key/value != null и WARN |
+| AE3 | `loadFluidStackFromNBT` принимал Amount <= 0 из NBT (крафтовый ItemStack с клиента/мира) — отрицательное количество жидкости ломало семантику хендлеров (drain/fill инвертировались) и писалось обратно в NBT | `FluidStack.loadFluidStackFromNBT` | Отрицательные/нулевые FluidStack в игре вместо отсутствующего ста expected | Amount <= 0 → null (отсутствующий ключ Amount тоже даёт 0 → null) |
+| AE4 | `FakePlayerFactory.get/getMinecraft` с null world/profile падали NPE глубоко в конструкторе EntityPlayerMP/FakePlayer | `FakePlayerFactory` | Непрозрачный NPE при вызове до загрузки мира | Fail-fast IllegalArgumentException на границе API |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Голых `toLowerCase()/toUpperCase()` без локали в кодовой базе нет (0 совпадений); все `getBytes()` — с явным UTF-8 (Guava Charsets).
+* Статических `SimpleDateFormat` нет; `String.format` с переменной-форматом — только внутренняя helper-точка FMLRelaunchLog (литеральные вызовы) и ForgeVersion с Locale.ENGLISH.
+* `readVarInt` — maxSize enforced, для 2/3-байтных использований значения неотрицательны.
+* `ForgeDirection.getOrientation` — bounds-guarded с UNKNOWN-фолбэком.
+* `DungeonHooks.removeDungeonMob` — remove + немедленный return, CME не возникает.
+* `GuiEditArrayEntries.recalculateState` — сравнения длин перед индексацией defaults/beforeValues; конструктор парсит уже отфильтрованные типизированные списки Property.
+* `ForgeCommand` остальные ветки — проверки длины args, parseIntBounded; `doTPSLog` — пустой upstream stub (no-op, не краш).
+* `CertificateHelper` — null-safe fingerprint по обоим алгоритмам.
+* `GameRegistry.registerBlock` null block — assert + общий catch → LoaderException (приемлемо).
+* `FMLOutboundHandler.validateArgs` уже отклоняет null/неверные target-аргументы; downstream SimpleNetworkWrapper.sendTo покрыт.
+* `OreDictionary.registerOreImpl/getOreName` guarded; `getOreID(null)` создаёт мусорную запись, но краш-пути из неё не найдено.
+* `EntityRegistry` name-варианты addSpawn/removeSpawn guarded с WARN.
+* `BiomeDictionary` — все геттеры null/bounds-guarded (новее upstream).
+* `StartupQuery`/`FMLServerHandler` — InterruptedException пробрасывается корректно.
+* `ObfuscationReflectionHelper` — делегирование с логом и rethrow.
+* Чтение NBT — присутствует патч NBTSizeTracker (лимиты размера/глубины).
+* `AsynchronousExecutor` — upstream-код с документированными контрактами.
+* Циклы ModList/RegistryRemap в FMLHandshakeMessage ограничены исчерпанием пакета.
+* Все шесть сайтов `getServer()`/`getMinecraftServerInstance()` в локальные переменные — null-checked (повторная сверка после AD2/AD3).
+
+## Версия (v32)
+
+Релиз v32: внутренняя версия `ForgeVersion = 32.0.0.0`, тег и файлы — `v32`
+(`HaswellForge-v32.jar`, `HaswellForge-v32-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v30 — `ForgeVersion = 30.0.0.0`.
+релиз v31 — `ForgeVersion = 31.0.0.0`.
 
 ## Оформление релизов (правило)
 

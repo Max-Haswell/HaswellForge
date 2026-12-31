@@ -168,7 +168,17 @@ public final class UsernameCache {
             if (loaded != null)
             {
                 map.clear();
-                map.putAll(loaded);
+                for (Map.Entry<UUID, String> entry : loaded.entrySet())
+                {
+                    if (entry.getKey() != null && entry.getValue() != null)
+                    {
+                        map.put(entry.getKey(), entry.getValue());
+                    }
+                    else
+                    {
+                        log.warn("Skipping invalid username cache entry: {}", entry.getKey());
+                    }
+                }
             }
         }
         catch (JsonSyntaxException e)

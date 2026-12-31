@@ -21,6 +21,10 @@ public class FakePlayerFactory
     
     public static FakePlayer getMinecraft(WorldServer world)
     {
+        if (world == null)
+        {
+            throw new IllegalArgumentException("FakePlayerFactory.getMinecraft: world cannot be null");
+        }
         if (MINECRAFT_PLAYER == null)
         {
             MINECRAFT_PLAYER = FakePlayerFactory.get(world,  MINECRAFT);
@@ -35,6 +39,14 @@ public class FakePlayerFactory
      */
     public static FakePlayer get(WorldServer world, GameProfile username)
     {
+        if (world == null)
+        {
+            throw new IllegalArgumentException("FakePlayerFactory.get: world cannot be null");
+        }
+        if (username == null)
+        {
+            throw new IllegalArgumentException("FakePlayerFactory.get: username cannot be null");
+        }
         if (!fakePlayers.containsKey(username))
         {
             FakePlayer fakePlayer = new FakePlayer(world, username);

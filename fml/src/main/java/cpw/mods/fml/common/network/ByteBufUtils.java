@@ -10,6 +10,7 @@ import com.google.common.base.Charsets;
 import com.google.common.base.Throwables;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 
 /**
  * Utilities for interacting with {@link ByteBuf}.
@@ -116,6 +117,10 @@ public class ByteBufUtils {
     public static String readUTF8String(ByteBuf from)
     {
         int len = readVarInt(from,2);
+        if (len < 0 || len > from.readableBytes())
+        {
+            throw new DecoderException("UTF8 string length " + len + " exceeds remaining packet bytes " + from.readableBytes());
+        }
         String str = from.toString(from.readerIndex(), len, Charsets.UTF_8);
         from.readerIndex(from.readerIndex() + len);
         return str;
