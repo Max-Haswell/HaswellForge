@@ -41,7 +41,13 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
 
     private void adjustEntity(EntityAdjustMessage msg)
     {
-        Entity ent = FMLClientHandler.instance().getWorldClient().getEntityByID(msg.entityId);
+        WorldClient world = FMLClientHandler.instance().getWorldClient();
+        if (world == null)
+        {
+            FMLLog.fine("Attempted to adjust the position of entity %d while no client world is loaded", msg.entityId);
+            return;
+        }
+        Entity ent = world.getEntityByID(msg.entityId);
         if (ent != null)
         {
             ent.serverPosX = msg.serverX;
@@ -65,6 +71,11 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
                     " at ( " + spawnMsg.scaledX + "," + spawnMsg.scaledY + ", " + spawnMsg.scaledZ + ") Please contact mod author or server admin.");
         }
         WorldClient wc = FMLClientHandler.instance().getWorldClient();
+        if (wc == null)
+        {
+            throw new RuntimeException("Could not spawn mod entity ModID: " + spawnMsg.modId + " EntityID: " + spawnMsg.modEntityId +
+                    " - no client world is loaded. Please contact mod author or server admin.");
+        }
         Class<? extends Entity> cls = er.getEntityClass();
         try
         {
@@ -101,7 +112,7 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
             EntityClientPlayerMP clientPlayer = FMLClientHandler.instance().getClientPlayerEntity();
             if (entity instanceof IThrowableEntity)
             {
-                Entity thrower = clientPlayer.getEntityId() == spawnMsg.throwerId ? clientPlayer : wc.getEntityByID(spawnMsg.throwerId);
+                Entity thrower = (clientPlayer != null && clientPlayer.getEntityId() == spawnMsg.throwerId) ? clientPlayer : wc.getEntityByID(spawnMsg.throwerId);
                 ((IThrowableEntity) entity).setThrower(thrower);
             }
 

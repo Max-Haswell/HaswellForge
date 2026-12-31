@@ -346,23 +346,29 @@ public class EntityRegistry
     {
         Class<?> localClazz = clazz;
 
-        do
+        while (localClazz != null)
         {
             EntityRegistration er = entityClassRegistrations.get(localClazz);
             if (er != null)
             {
                 return er;
             }
+            if (!keepLooking || localClazz == Object.class)
+            {
+                break;
+            }
             localClazz = localClazz.getSuperclass();
-            keepLooking = (!Object.class.equals(localClazz));
         }
-        while (keepLooking);
 
         return null;
     }
 
     public EntityRegistration lookupModSpawn(ModContainer mc, int modEntityId)
     {
+        if (mc == null)
+        {
+            return null;
+        }
         for (EntityRegistration er : entityRegistrations.get(mc))
         {
             if (er.getModEntityId() == modEntityId)

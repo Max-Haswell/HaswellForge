@@ -995,13 +995,13 @@ public class FMLClientHandler implements IFMLSidedHandler
                     if (resPack instanceof FMLContainerHolder) {
                         FMLContainerHolder containerHolder = (FMLContainerHolder) resPack;
                         ModContainer fmlContainer = containerHolder.getFMLContainer();
-                        logger.error("      mod {} resources at {}", fmlContainer.getModId(), fmlContainer.getSource().getPath());
+                        logger.error("      mod {} resources at {}", fmlContainer.getModId(), fmlContainer.getSource() != null ? fmlContainer.getSource().getPath() : "unknown");
                     }
                     else if (resPack instanceof AbstractResourcePack)
                     {
                         AbstractResourcePack resourcePack = (AbstractResourcePack) resPack;
                         File resPath = ObfuscationReflectionHelper.getPrivateValue(AbstractResourcePack.class, resourcePack, "resourcePackFile","field_110597"+"_b");
-                        logger.error("      resource pack at path {}",resPath.getPath());
+                        logger.error("      resource pack at path {}",resPath != null ? resPath.getPath() : "unknown");
                     }
                     else
                     {

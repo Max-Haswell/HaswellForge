@@ -13,8 +13,20 @@ public class OpenGuiHandler extends SimpleChannelInboundHandler<FMLMessage.OpenG
     protected void channelRead0(ChannelHandlerContext ctx, OpenGui msg) throws Exception
     {
         EntityPlayer player = FMLClientHandler.instance().getClient().thePlayer;
+        if (player == null)
+        {
+            FMLLog.warning("Received OpenGui packet from server before the local player exists - ignoring");
+            return;
+        }
         player.openGui(msg.modId, msg.modGuiId, player.worldObj, msg.x, msg.y, msg.z);
-        player.openContainer.windowId = msg.windowId;
+        if (player.openContainer != null)
+        {
+            player.openContainer.windowId = msg.windowId;
+        }
+        else
+        {
+            FMLLog.warning("OpenGui for mod %s did not produce a container on the client - window id %d not applied", msg.modId, msg.windowId);
+        }
     }
 
     @Override

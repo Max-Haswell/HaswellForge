@@ -436,12 +436,32 @@ VersionChecker) этим изменением не затронута.
 * `ConfigElement.getDefaults` — парсинг дефолтов модов; поведение при битых дефолтах не меняли (риск семантики GUI).
 * `beginMinecraftLoading`/`finishMinecraftLoading` — известные loader-исключения перехватываются в error-стейты; `detectOptifine` под catch-all.
 
-## Версия (v20)
+## Восемнадцатый аудит (v21): T1–T6
 
-Релиз v20: внутренняя версия `ForgeVersion = 20.0.0.0`, тег и файлы — `v20`
-(`HaswellForge-v20.jar`, `HaswellForge-v20-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| T1 | Отправки `sendTo*` выставляли channel-атрибуты цели/аргументов и писали пакет без синхронизации: параллельные отправки из нескольких потоков могли перемешать target/args — пакет уходил не тому игроку/измерению. В `SimpleNetworkWrapper` та же логика защищена `synchronized(channels)` | `FMLEventChannel` | Гонка маршрутизации пакетов при многопоточной отправке | Все send*-методы обёрнуты в `synchronized (channels)` |
+| T2 | Диагностика битых текстур дёргала `getSource().getPath()` и `resPath.getPath()` без проверок — NPE внутри отчёта об ошибках при null-источнике | `FMLClientHandler.logMissingTextureErrors` | NPE в диагностическом коде вместо отчёта | Null-guard'ы с фолбэком «unknown» |
+| T3 | `lookupModSpawn(clazz, false)` не останавливался на точном классе: после промаха `keepLooking` пересчитывался от суперкласса — вызов с `false` (спавн-пакеты!) ходил вверх по иерархии; при входе `Object`/интерфейсе — NPE на `getSuperclass()`. Плюс NPE при `clazz==null` | `EntityRegistry.lookupModSpawn(Class, boolean)` | Чужие superclass-регистрации применялись к подклассам; NPE на краевых входах | Переписан цикл: точная проверка при `false`, подъём только при `true`, null/Oject-терминация безопасна |
+| T4 | `OpenGuiHandler`: пакет от сервера при отсутствии локального игрока → NPE; `player.openContainer` мог оказаться null (мод не дал клиентский контейнер) → NPE на присваивании windowId | `OpenGuiHandler.channelRead0` | Краш клиента пакетом с кривого/раннего сервера | Null-guard'ы игрока и контейнера с WARN |
+| T5 | Спавн сущности от неизвестного серверного мода: `lookupModSpawn(null, id)` падал NPE из Guava-multimap вместо предусмотренной понятной RuntimeException с modid/entityid | `EntityRegistry.lookupModSpawn(ModContainer, int)` | NPE вместо внятной ошибки спавна | Null mc → return null (дальше работает штатный путь ошибки) |
+| T6 | `EntitySpawnHandler`: `getWorldClient()` мог быть null (adjust/spawn вне загруженного мира) → NPE; `clientPlayer` мог быть null в throwable-ветке | `EntitySpawnHandler` | NPE при гонке выгрузки мира | Null-guard'ы мира (WARN/понятная RuntimeException) и игрока |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `LoadController` (transition/propagate/buildModObjectList) — пути ошибок и деградация в ERRORED корректны.
+* `NetworkDispatcher` — состояния хендшейка, `cleanAttributes`, таймаут vanilla-detector (future отменяется при удалении хендлера).
+* `ForgeModContainer.syncConfig` — `blendRanges` при битом значении даёт пустой массив, потребитель в ForgeHooksClient защищён проверкой длины; `getConfig()` до инициализации — контракта не меняли.
+* `ChunkIOProvider` — data-массив загрузчика всегда парный (vanilla-контракт); compound выставляется вместе с чанком.
+* `SimpleIndexedCodec` — тонкий наследник проверенного FMLIndexedMessageToMessageCodec.
+* `VillagerRegistry` — итерации по multimap-views безопасны; null-веса от хендлеров — их контракт.
+
+## Версия (v21)
+
+Релиз v21: внутренняя версия `ForgeVersion = 21.0.0.0`, тег и файлы — `v21`
+(`HaswellForge-v21.jar`, `HaswellForge-v21-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v19 — `ForgeVersion = 19.0.0.0`.
+релиз v20 — `ForgeVersion = 20.0.0.0`.
 
 ## Оформление релизов (правило)
 
