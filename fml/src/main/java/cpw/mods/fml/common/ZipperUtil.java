@@ -13,6 +13,8 @@ import java.util.zip.ZipOutputStream;
 
 import org.apache.logging.log4j.Level;
 
+import net.minecraft.server.MinecraftServer;
+
 import com.google.common.io.Files;
 
 /**
@@ -76,7 +78,12 @@ public class ZipperUtil {
 
     public static void backupWorld() throws IOException
     {
-        String dirName = FMLCommonHandler.instance().getMinecraftServerInstance().getFolderName();
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server == null)
+        {
+            throw new IOException("Cannot determine the world folder: no server instance is available");
+        }
+        String dirName = server.getFolderName();
 
         backupWorld(dirName);
     }

@@ -44,7 +44,7 @@ public class VersionParser
             throw new RuntimeException(String.format("Empty reference %s", labelledRef));
         }
         List<String> parts = Lists.newArrayList(SEPARATOR.split(labelledRef));
-        if (parts.size()>2)
+        if (parts.isEmpty() || parts.size()>2)
         {
             throw new RuntimeException(String.format("Invalid versioned reference %s", labelledRef));
         }

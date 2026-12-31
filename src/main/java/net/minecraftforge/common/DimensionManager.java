@@ -236,7 +236,10 @@ public class DimensionManager
             tmp.add(entry.getValue());
         }
 
-        MinecraftServer.getServer().worldServers = tmp.toArray(new WorldServer[tmp.size()]);
+        if (server != null)
+        {
+            server.worldServers = tmp.toArray(new WorldServer[tmp.size()]);
+        }
     }
 
     public static void initDimension(int dim) {

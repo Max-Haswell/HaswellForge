@@ -634,12 +634,32 @@ VersionChecker) этим изменением не затронута.
 * `FMLDeobfuscatingRemapper` — containsKey-then-put по внутренним SRG-данным (доверенные).
 * `FMLSanityChecker` внутреннее чтение jar — уже в catch(Throwable) с ERROR-логом.
 
-## Версия (v30)
+## Двадцать восьмой аудит (v31): AD1–AD5
 
-Релиз v30: внутренняя версия `ForgeVersion = 30.0.0.0`, тег и файлы — `v30`
-(`HaswellForge-v30.jar`, `HaswellForge-v30-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AD1 | `ForgeCommand.mean(long[])` без проверки null/пустого массива; вызывающие передают `worldTickTimes.get(dim)` — для зарегистрированного, но незагруженного измерения get() возвращает null | `ForgeCommand.displayTPS` | NPE/ArithmeticException в `/forge tps` вместо пропуска измерения | Guard null/empty в mean(); summary-цикл пропускает измерения без tick times |
+| AD2 | Остаток неполного guard'а v26: `setWorld` проверял локальный `server != null` для tickTimes, но финальное присваивание `MinecraftServer.getServer().worldServers` разыменовывал статик без проверки | `DimensionManager.setWorld` | NPE при setWorld без запущенного сервера (клиент/остановка) | Присваивание через null-checked локальную переменную |
+| AD3 | `ZipperUtil.backupWorld()` разыменовывал `getMinecraftServerInstance()` без проверки — на чистом клиенте инстанс null | `ZipperUtil.backupWorld` | NPE вместо обрабатываемого IOException в путях ремапа GameData (вызывающие ловят именно IOException) | Явный IOException с понятным сообщением при отсутствии сервера |
+| AD4 | Пустой catch(IOException) при чтении `forcedchunks.dat` — битый файл молча трактовался как «нет форсированных чанков» | `ForgeChunkManager.savedWorldHasForcedChunkTickets` | Тихая потеря форсированных чанков без диагностики | WARN-лог с исключением и путём |
+| AD5 | Ссылка вида `"@"` (только разделители): Splitter с omitEmptyStrings даёт пустой список → `parts.get(0)` IndexOutOfBounds вместо предусмотренного RuntimeException | `VersionParser.parseVersionReference` | IOOBE на битой строке зависимости | Проверка isEmpty в общем invalid-условии |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Пустые catch в целом по коду: подавляющее большинство — легитимные close()-hush в finally с комментариями (Loader, Directory/JarDiscoverer, ASMModParser, ClassPatchManager `ignored`, FMLSanityChecker) и осознанные пробы (EventSubscriptionTransformer ClassNotFound, ForgeHooks URI scheme).
+* `NetworkDispatcher.abortClientHandshake` — `ConnectionType.valueOf(type)` вызывается только с константой "VANILLA".
+* `getResourceAsStream` без проверки: `Loader.getFMLBrandingProperties` (null → caught Exception → пустая карта, поведение корректно), `MetadataCollection.from` (явный null-guard), `FMLInjectionData` (null-guard с фолбэком "missing"), `GuiModList` logo (null-guard), `ClassPatchManager.setup` (null-guard с ERROR).
+* `Thread.sleep` в `FMLClientHandler` (InterruptedException пробрасывается по сигнатуре), `FMLServerHandler` (цикл подтверждения).
+* `Matcher.group(` в LanguageRegistry/Configuration/ModDiscoverer — после matches().
+* `ZipperUtil.zip` listFiles — уже guarded (v30-проверка повторно подтверждена).
+* Vanilla-патчи (322 файла): паттернов values()[]/parseInt/charAt(0)/substring(1) не найдено.
+
+## Версия (v31)
+
+Релиз v31: внутренняя версия `ForgeVersion = 31.0.0.0`, тег и файлы — `v31`
+(`HaswellForge-v31.jar`, `HaswellForge-v31-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v29 — `ForgeVersion = 29.0.0.0`.
+релиз v30 — `ForgeVersion = 30.0.0.0`.
 
 ## Оформление релизов (правило)
 

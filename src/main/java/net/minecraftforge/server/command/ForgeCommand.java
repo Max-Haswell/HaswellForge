@@ -110,7 +110,12 @@ public class ForgeCommand extends CommandBase {
         {
             for (Integer dimId : DimensionManager.getIDs())
             {
-                double worldTickTime = ForgeCommand.mean(this.getServer().worldTickTimes.get(dimId)) * 1.0E-6D;
+                long[] tickTimes = this.getServer().worldTickTimes.get(dimId);
+                if (tickTimes == null)
+                {
+                    continue;
+                }
+                double worldTickTime = ForgeCommand.mean(tickTimes) * 1.0E-6D;
                 double worldTPS = Math.min(1000.0/worldTickTime, 20);
                 sender.addChatMessage(new ChatComponentTranslation("commands.forge.tps.summary",String.format("Dim %d", dimId), timeFormatter.format(worldTickTime), timeFormatter.format(worldTPS)));
             }
@@ -128,6 +133,10 @@ public class ForgeCommand extends CommandBase {
 
     private static long mean(long[] values)
     {
+        if (values == null || values.length == 0)
+        {
+            return 0;
+        }
         long sum = 0l;
         for (long v : values)
         {

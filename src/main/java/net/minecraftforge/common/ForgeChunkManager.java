@@ -400,6 +400,7 @@ public class ForgeChunkManager
             }
             catch (IOException e)
             {
+                FMLLog.log(Level.WARN, e, "Failed to read forced chunk tickets data %s - assuming no forced chunks", chunkLoaderData);
             }
         }
         return false;
