@@ -848,12 +848,27 @@ VersionChecker) этим изменением не затронута.
 * `HandshakeMessageHandler` — начальное состояние выставляется в `channelActive` раньше чтений (Netty-порядок).
 * `ByteBufUtils.readItemStack/readTag` — делегируют ванильному PacketBuffer; NBT-чтение ограничено патчем NBTSizeTracker.
 
-## Версия (v40)
+## Тридцать восьмой аудит (v41): AN1–AN2
 
-Релиз v40: внутренняя версия `ForgeVersion = 40.0.0.0`, тег и файлы — `v40`
-(`HaswellForge-v40.jar`, `HaswellForge-v40-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AN1 | Усечённый Forge-пакет (DimensionRegister < 8 байт после дискриминатора или обрезанный FluidIdMap) давал сырой IndexOutOfBoundsException из Netty в декодере вместо диагностируемого DecoderException — тот же класс, что закрыт в AB1/AE1 точечно, но не на этом кодеке | `ForgeRuntimeCodec.decodeInto` оборачивает IndexOutOfBoundsException в DecoderException с именем сообщения |
+| AN2 | Усечённое handshake-сообщение (ServerHello без overrideDimension, пустой HandshakeAck, обрезанный ModList) — тот же сырой IOOBE в FMLHandshakeCodec | `FMLHandshakeCodec.decodeInto` — та же обёртка в DecoderException с именем сообщения |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `OreDictionary.registerOreImpl` — null/пустое имя и null-стек уже отклоняются с bigWarning (v15).
+* `ProxyInjector` — ошибки загрузки/типа прокси оборачиваются в LoaderException с именем класса и поля.
+* `FMLIndexedMessageToMessageCodec` — INBOUNDPACKETTRACKER выставляется в handlerAdded раньше чтений; разыменование в decode безопасно по построению.
+* `SimpleIndexedCodec` (модовые сообщения) — контракт fromBytes у модов; обёртка чужих кодеков не навязывается.
+* `FMLFolderResourcePack`/`FMLFileResourcePack` — тонкие подклассы ваниллы; граница ресурсов — код мода, не сеть.
+
+## Версия (v41)
+
+Релиз v41: внутренняя версия `ForgeVersion = 41.0.0.0`, тег и файлы — `v41`
+(`HaswellForge-v41.jar`, `HaswellForge-v41-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v39 — `ForgeVersion = 39.0.0.0`.
+релиз v40 — `ForgeVersion = 40.0.0.0`.
 
 ## Оформление релизов (правило)
 

@@ -3,6 +3,7 @@ package cpw.mods.fml.common.network.handshake;
 import cpw.mods.fml.common.network.FMLIndexedMessageToMessageCodec;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.DecoderException;
 
 public class FMLHandshakeCodec extends FMLIndexedMessageToMessageCodec<FMLHandshakeMessage> {
     public FMLHandshakeCodec()
@@ -23,6 +24,13 @@ public class FMLHandshakeCodec extends FMLIndexedMessageToMessageCodec<FMLHandsh
     @Override
     public void decodeInto(ChannelHandlerContext ctx, ByteBuf source, FMLHandshakeMessage msg)
     {
-        msg.fromBytes(source);
+        try
+        {
+            msg.fromBytes(source);
+        }
+        catch (IndexOutOfBoundsException e)
+        {
+            throw new DecoderException("Truncated handshake message " + msg.getClass().getSimpleName() + " received", e);
+        }
     }
 }

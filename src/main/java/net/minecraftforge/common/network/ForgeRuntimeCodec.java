@@ -2,6 +2,7 @@ package net.minecraftforge.common.network;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.DecoderException;
 import cpw.mods.fml.common.network.FMLIndexedMessageToMessageCodec;
 
 public class ForgeRuntimeCodec extends FMLIndexedMessageToMessageCodec<ForgeMessage> {
@@ -19,6 +20,13 @@ public class ForgeRuntimeCodec extends FMLIndexedMessageToMessageCodec<ForgeMess
     @Override
     public void decodeInto(ChannelHandlerContext ctx, ByteBuf source, ForgeMessage msg)
     {
-        msg.fromBytes(source);
+        try
+        {
+            msg.fromBytes(source);
+        }
+        catch (IndexOutOfBoundsException e)
+        {
+            throw new DecoderException("Truncated Forge message " + msg.getClass().getSimpleName() + " received", e);
+        }
     }
 }
