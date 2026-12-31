@@ -753,12 +753,29 @@ VersionChecker) этим изменением не затронута.
 * `Property.getInt` по int-пути — parseInt(null) даёт NFE и ловится в fallback (асимметрия с double закрыта AG3 — именно она и была находкой).
 * `Loader.readInjectedDependencies` — поля JSON без has()-проверок, но весь блок в catch(Exception): ERROR-лог и пропуск файла (файл пользовательский).
 
-## Версия (v34)
+## Тридцать второй аудит (v35): AH1–AH3
 
-Релиз v34: внутренняя версия `ForgeVersion = 34.0.0.0`, тег и файлы — `v34`
-(`HaswellForge-v34.jar`, `HaswellForge-v34-client.jar`, drop-in копия для
+| # | Что за ошибка (дефект, условия, симптом, место) | Как решена (изменение и обоснование) |
+|---|---|---|
+| AH1 | **Ошибка:** ветки обработки «контейнер мода не найден» сами падали NullPointerException при null-моде. Условия: мод вызывает `requestTicket(null, world, type)` / `setForcedChunkLoadingCallback(null, cb)` (или другой метод с тем же паттерном ниже) — `getContainer(null)` штатно возвращает null (findContainerFor null-safe с v19), после чего строка лога разыменовывала `mod.getClass().getName()`. Симптом: вместо штатных ERROR/WARN «failed to locate container» и return null — непрозрачный NPE из диагностического пути. Место: три сайта одного паттерна в `ForgeChunkManager` (setForcedChunkLoadingCallback, два метода с getContainer) | **Решение:** null-safe имя класса во всех трёх строках лога: `(mod == null ? "null" : mod.getClass().getName())`. Штатные ненулевые пути логируют как раньше; null-мод теперь доходит до предусмотренного лога и return. Три сайта исправлены одним заменяющим проходом (count==3), паттерн единого файла |
+| AH2 | **Ошибка:** `requestTicket(mod, null, type)` не проверял world и отравлял состояние. Условия: мод запрашивает тикет для измерения через `DimensionManager.getWorld(id)`, которое возвращает null для незагруженного измерения. Симптом: `getTickets(null)` создавал запись в Multimap под null-ключом, Ticket с null-world попадал в реестр; сервер не падал сразу, но состояние портилось молча (утечка записей, последующие NPE при forceChunk по такому тикету) | **Решение:** ранняя проверка сразу после разрешения контейнера: при `world == null` — ERROR-лог с modId и return null (тот же контракт отказа, что у остальных веток requestTicket). releaseTicket/forceChunk/unforceChunk null-ticket уже обрабатывали и не изменены |
+| AH3 | **Ошибка:** дубли имён каналов в REGISTER-пакете роняли обработчик. Условия: пир (клиент не-FML реализации, багливый мод-клиент или крафтовый пакет) шлёт список каналов с повтором; также пустой элемент не страшен, страшны именно дубли. Симптом: `ImmutableSet.copyOf(String[])` бросает IllegalArgumentException на дублях — вместо толерантного принятия множества каналов соединение обрывалось исключением в channelRead0. Место: `ChannelRegistrationHandler.channelRead0` | **Решение:** дедупликация перед ImmutableSet через `Sets.newHashSet(split)` — семантика «множество каналов» сохранена, дубли с провода больше не могут уронить хендлер (тот же класс толерантности, что Z2/AA4/R4 для дублирующихся данных с провода) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FluidContainerRegistry.fillFluidContainer` — отрицательный amount просто не проходит `>=` проверку → null, безопасно по построению.
+* `ForgeChunkManager.forceChunk/unforceChunk/releaseTicket` — null-ticket уже guard'ятся штатно.
+* `NetworkModHolder.DefaultNetworkChecker` — карты вызывающих не-null; версия "" после Z2/AF1 безопасна.
+* `HandshakeAck.phase` — значение только пишется (ordinal состояния), как индекс/ключ нигде не читается.
+* `FMLInterModComms.enqueueMessage` — null sourceMod/target обрабатываются штатно (findContainerFor, isModLoaded).
+* `Configuration` с null-имем property — имя пишется как «null» при сохранении (порча конфига, но не краш; путь — ошибка мода-передающего, не внешний ввод).
+
+## Версия (v35)
+
+Релиз v35: внутренняя версия `ForgeVersion = 35.0.0.0`, тег и файлы — `v35`
+(`HaswellForge-v35.jar`, `HaswellForge-v35-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v33 — `ForgeVersion = 33.0.0.0`.
+релиз v34 — `ForgeVersion = 34.0.0.0`.
 
 ## Оформление релизов (правило)
 

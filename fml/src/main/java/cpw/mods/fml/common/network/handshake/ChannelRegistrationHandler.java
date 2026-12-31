@@ -7,6 +7,7 @@ import net.minecraft.network.NetworkManager;
 import org.apache.logging.log4j.Level;
 import com.google.common.base.Charsets;
 import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Sets;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.network.internal.FMLProxyPacket;
@@ -24,7 +25,8 @@ public class ChannelRegistrationHandler extends SimpleChannelInboundHandler<FMLP
             msg.payload().readBytes(data);
             String channels = new String(data,Charsets.UTF_8);
             String[] split = channels.split("\0");
-            Set<String> channelSet = ImmutableSet.copyOf(split);
+            // Duplicate channel names from a peer must not fail ImmutableSet construction
+            Set<String> channelSet = ImmutableSet.copyOf(Sets.newHashSet(split));
             FMLCommonHandler.instance().fireNetRegistrationEvent(manager, channelSet, msg.channel(), side);
         }
         else

@@ -1,5 +1,5 @@
 Haswell-Forge (форк Minecraft Forge 10.13.4.1614 для Minecraft 1.7.10)
-Актуальный релиз: v34, внутренняя версия 34.0.0.0
+Актуальный релиз: v35, внутренняя версия 35.0.0.0
 Полное описание и логотип: README.md в репозитории
 https://github.com/Max-Haswell/Haswell-Forge
 
@@ -29,8 +29,8 @@ Haswell-Forge - это ванильный Forge 10.13.4.1614 с исправле
 - GravitLauncher: заменить libraries/net/minecraftforge/forge/
   1.7.10-10.13.4.1614-1.7.10/forge-1.7.10-10.13.4.1614-1.7.10-universal.jar
   на приложенный drop-in файл из релиза.
-- Обычный Forge-профиль: использовать HaswellForge-v34.jar (universal).
-- Чистый клиент 1.7.10: HaswellForge-v34-client.jar (двойной клик, нужна
+- Обычный Forge-профиль: использовать HaswellForge-v35.jar (universal).
+- Чистый клиент 1.7.10: HaswellForge-v35-client.jar (двойной клик, нужна
   Java 8).
 
 ТРЕБОВАНИЯ

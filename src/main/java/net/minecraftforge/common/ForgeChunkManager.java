@@ -592,7 +592,7 @@ public class ForgeChunkManager
         ModContainer container = getContainer(mod);
         if (container == null)
         {
-            FMLLog.warning("Unable to register a callback for an unknown mod %s (%s : %x)", mod, mod.getClass().getName(), System.identityHashCode(mod));
+            FMLLog.warning("Unable to register a callback for an unknown mod %s (%s : %x)", mod, (mod == null ? "null" : mod.getClass().getName()), System.identityHashCode(mod));
             return;
         }
 
@@ -649,7 +649,7 @@ public class ForgeChunkManager
         ModContainer mc = getContainer(mod);
         if (mc == null)
         {
-            FMLLog.log(Level.ERROR, "Failed to locate the container for mod instance %s (%s : %x)", mod, mod.getClass().getName(), System.identityHashCode(mod));
+            FMLLog.log(Level.ERROR, "Failed to locate the container for mod instance %s (%s : %x)", mod, (mod == null ? "null" : mod.getClass().getName()), System.identityHashCode(mod));
             return null;
         }
         if (playerTickets.get(player).size()>playerTicketLength)
@@ -675,10 +675,15 @@ public class ForgeChunkManager
         ModContainer container = getContainer(mod);
         if (container == null)
         {
-            FMLLog.log(Level.ERROR, "Failed to locate the container for mod instance %s (%s : %x)", mod, mod.getClass().getName(), System.identityHashCode(mod));
+            FMLLog.log(Level.ERROR, "Failed to locate the container for mod instance %s (%s : %x)", mod, (mod == null ? "null" : mod.getClass().getName()), System.identityHashCode(mod));
             return null;
         }
         String modId = container.getModId();
+        if (world == null)
+        {
+            FMLLog.log(Level.ERROR, "Failed to request a ticket for mod %s with a null world", modId);
+            return null;
+        }
         if (!callbacks.containsKey(modId))
         {
             FMLLog.severe("The mod %s has attempted to request a ticket without a listener in place", modId);
