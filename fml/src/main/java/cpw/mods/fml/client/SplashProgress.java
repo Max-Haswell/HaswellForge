@@ -102,12 +102,28 @@ public class SplashProgress
 
     private static int getInt(String name, int def)
     {
-        return Integer.decode(getString(name, Integer.toString(def)));
+        try
+        {
+            return Integer.decode(getString(name, Integer.toString(def)));
+        }
+        catch (NumberFormatException e)
+        {
+            FMLLog.warning("Invalid integer value for splash property %s, using default %d", name, def);
+            return def;
+        }
     }
 
     private static int getHex(String name, int def)
     {
-        return Integer.decode(getString(name, "0x" + Integer.toString(def, 16).toUpperCase(Locale.ENGLISH)));
+        try
+        {
+            return Integer.decode(getString(name, "0x" + Integer.toString(def, 16).toUpperCase(Locale.ENGLISH)));
+        }
+        catch (NumberFormatException e)
+        {
+            FMLLog.warning("Invalid color value for splash property %s, using default %06X", name, def);
+            return def;
+        }
     }
 
     public static void start()

@@ -798,12 +798,24 @@ VersionChecker) этим изменением не затронута.
 * `FMLCommonHandler.instance()` — INSTANCE ставится на launch-setup раньше coremod/мод-кода; pre-init окон у вызывающих нет.
 * `Loader.instance()` — лениво создаёт Loader, не null.
 
-## Версия (v37)
+## Тридцать пятый аудит (v38): AK1
 
-Релиз v37: внутренняя версия `ForgeVersion = 37.0.0.0`, тег и файлы — `v37`
-(`HaswellForge-v37.jar`, `HaswellForge-v37-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AK1 | Битое значение в пользовательском `config/splash.properties` (`logoOffset=abc`, `bar=#blue`) роняло старт клиента: `getInt/getHex` делали `Integer.decode` без try/catch — NumberFormatException из `SplashProgress.start()` до главного меню (отсутствующий файл дефолты давал, битое значение — нет) | Перехват NumberFormatException в `getInt/getHex` → WARN + дефолт |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `GameData` — реестры в static final, инициализация при загрузке класса.
+* `SplashProgress.Texture` — frames==0 по пользовательскому forgeTexture возможен, но конструктор ловится catch-all splash-потока (лог, игра продолжается); файл полностью подконтролен пользователю.
+* `FMLCommonHandler.findContainerFor` — цепочка через getReversedModObjectList теперь безопасна после AJ1 (пустая карта до loadMods).
+
+## Версия (v38)
+
+Релиз v38: внутренняя версия `ForgeVersion = 38.0.0.0`, тег и файлы — `v38`
+(`HaswellForge-v38.jar`, `HaswellForge-v38-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v36 — `ForgeVersion = 36.0.0.0`.
+релиз v37 — `ForgeVersion = 37.0.0.0`.
 
 ## Оформление релизов (правило)
 
