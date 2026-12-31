@@ -755,12 +755,14 @@ public class FMLClientHandler implements IFMLSidedHandler
     }
     public void bindServerListData(ServerData data, ServerStatusResponse originalResponse)
     {
+      try
+      {
         if (extraServerListData.containsKey(originalResponse))
         {
             JsonObject jsonData = extraServerListData.get(originalResponse);
             String type = jsonData.has("type") && jsonData.get("type").isJsonPrimitive() ? jsonData.get("type").getAsString() : "UNKNOWN";
             JsonArray modDataArray = jsonData.has("modList") && jsonData.get("modList").isJsonArray() ? jsonData.get("modList").getAsJsonArray() : new JsonArray();
-            boolean moddedClientAllowed = jsonData.has("clientModsAllowed") ? jsonData.get("clientModsAllowed").getAsBoolean() : true;
+            boolean moddedClientAllowed = jsonData.has("clientModsAllowed") && jsonData.get("clientModsAllowed").isJsonPrimitive() ? jsonData.get("clientModsAllowed").getAsBoolean() : true;
             // Server-supplied data: duplicate modids must not crash the client via ImmutableMap
             Map<String,String> modListMap = Maps.newHashMap();
             for (JsonElement obj : modDataArray)
@@ -788,7 +790,11 @@ public class FMLClientHandler implements IFMLSidedHandler
             }
             serverDataTag.put(data, new ExtendedServerListData("VANILLA", false, ImmutableMap.<String,String>of(), !moddedClientAllowed));
         }
+      }
+      finally
+      {
         startupConnectionData.countDown();
+      }
     }
 
     private static final ResourceLocation iconSheet = new ResourceLocation("fml:textures/gui/icons.png");

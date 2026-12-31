@@ -238,9 +238,11 @@ public class ClassPatchManager {
         if (DEBUG)
             FMLRelaunchLog.finer("Reading patch data from %s", patchEntry.getName());
         ByteArrayDataInput input;
+        byte[] patchData;
         try
         {
-            input = ByteStreams.newDataInput(ByteStreams.toByteArray(jis));
+            patchData = ByteStreams.toByteArray(jis);
+            input = ByteStreams.newDataInput(patchData);
         }
         catch (IOException e)
         {
@@ -259,7 +261,7 @@ public class ClassPatchManager {
                 inputChecksum = input.readInt();
             }
             int patchLength = input.readInt();
-            if (patchLength < 0)
+            if (patchLength < 0 || patchLength > patchData.length)
             {
                 FMLRelaunchLog.log(Level.WARN, "Ignoring binpatch file %s with invalid patch length %d", patchEntry.getName(), patchLength);
                 return null;

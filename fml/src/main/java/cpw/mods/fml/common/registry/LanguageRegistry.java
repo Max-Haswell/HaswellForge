@@ -269,7 +269,7 @@ public class LanguageRegistry
         }
         catch (IOException ioe)
         {
-
+            FMLLog.log(Level.WARN, ioe, "Unable to load languages from %s", source);
         }
     }
 
@@ -306,7 +306,13 @@ public class LanguageRegistry
 
     private void searchDirForLanguages(File source, String path, Side side) throws IOException
     {
-        for (File file : source.listFiles())
+        File[] files = source.listFiles();
+        if (files == null)
+        {
+            FMLLog.warning("Cannot list directory %s while searching for languages - skipping", source);
+            return;
+        }
+        for (File file : files)
         {
             String currPath = path+file.getName();
             if (file.isDirectory())

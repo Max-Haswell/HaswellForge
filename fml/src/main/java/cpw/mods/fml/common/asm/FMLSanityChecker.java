@@ -52,7 +52,7 @@ public class FMLSanityChecker implements IFMLCallHook
         CodeSource codeSource = getClass().getProtectionDomain().getCodeSource();
         boolean goodFML = false;
         boolean fmlIsJar = false;
-        if (codeSource.getLocation().getProtocol().equals("jar"))
+        if (codeSource != null && codeSource.getLocation() != null && codeSource.getLocation().getProtocol().equals("jar"))
         {
             fmlIsJar = true;
             Certificate[] certificates = codeSource.getCertificates();
@@ -97,7 +97,7 @@ public class FMLSanityChecker implements IFMLCallHook
             goodMC = true;
         }
         JarFile mcJarFile = null;
-        if (fmlIsJar && !goodMC && codeSource.getLocation().getProtocol().equals("jar"))
+        if (fmlIsJar && !goodMC && codeSource != null && codeSource.getLocation() != null && codeSource.getLocation().getProtocol().equals("jar"))
         {
             try
             {
@@ -149,7 +149,7 @@ public class FMLSanityChecker implements IFMLCallHook
         }
         if (!goodMC)
         {
-            FMLRelaunchLog.severe("The minecraft jar %s appears to be corrupt! There has been CRITICAL TAMPERING WITH MINECRAFT, it is highly unlikely minecraft will work! STOP NOW, get a clean copy and try again!",codeSource.getLocation().getFile());
+            FMLRelaunchLog.severe("The minecraft jar %s appears to be corrupt! There has been CRITICAL TAMPERING WITH MINECRAFT, it is highly unlikely minecraft will work! STOP NOW, get a clean copy and try again!",(codeSource != null && codeSource.getLocation() != null ? codeSource.getLocation().getFile() : "unknown location"));
             if (!Boolean.parseBoolean(System.getProperty("fml.ignoreInvalidMinecraftCertificates","false")))
             {
                 FMLRelaunchLog.severe("For your safety, FML will not launch minecraft. You will need to fetch a clean version of the minecraft jar file");
@@ -162,7 +162,7 @@ public class FMLSanityChecker implements IFMLCallHook
             else
             {
                 FMLRelaunchLog.severe("FML has been ordered to ignore the invalid or missing minecraft certificate. This is very likely to cause a problem!");
-                FMLRelaunchLog.severe("Technical information: ClientBrandRetriever was at %s, there were %d certificates for it", codeSource.getLocation(), certCount);
+                FMLRelaunchLog.severe("Technical information: ClientBrandRetriever was at %s, there were %d certificates for it", (codeSource != null ? codeSource.getLocation() : "unknown location"), certCount);
             }
         }
         if (!goodFML)

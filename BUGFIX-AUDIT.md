@@ -611,12 +611,35 @@ VersionChecker) этим изменением не затронута.
 * `FMLNetworkHandler.openGui`/`getEntitySpawningPacket` — null-guard'ы mc/EntityRegistration уже стоят.
 * `printStackTrace` в `main()` утилит-трансформеров и в `EnhancedRuntimeException` — по дизайну, не рантайм-пути.
 
-## Версия (v29)
+## Двадцать седьмой аудит (v30): AC1–AC4
 
-Релиз v29: внутренняя версия `ForgeVersion = 29.0.0.0`, тег и файлы — `v29`
-(`HaswellForge-v29.jar`, `HaswellForge-v29-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AC1 | `searchDirForLanguages` итерировался по `source.listFiles()` без null-check (недоступный/исчезнувший каталог → NPE, не ловился catch(IOException)); сам catch в `loadLanguagesFor` был пустым — ошибки загрузки локализации терялись молча | `LanguageRegistry` | NPE при сканировании недоступного каталога ассетов; тихий пропуск битых переводов без диагностики | Null-guard с WARN и пропуском каталога; IOException логируется с именем источника |
+| AC2 | `readPatch`: `new byte[patchLength]` до чтения данных — повреждённый binpatch с заявленной длиной больше размера файла аллоцировал массив до OOM (OOME не ловится catch(Exception)) | `ClassPatchManager.readPatch` | OutOfMemoryError на битом/подменённом патче вместо WARN и пропуска | Проверка `patchLength > patchData.length` до аллокации |
+| AC3 | `bindServerListData`: серверный JSON (`clientModsAllowed`) читался `getAsBoolean()` только под has() — объект/массив от сервера давал IllegalStateException; при этом `startupConnectionData.countDown()` после точки отказа не выполнялся | `FMLClientHandler.bindServerListData` | Краш клиента вредоносным/битым серверным ответом; зависший latch ожидания данных сервера | Проверка isJsonPrimitive перед чтением; countDown в finally |
+| AC4 | `FMLSanityChecker`: разыменования `codeSource.getLocation()` без null-check (свой CodeSource, CodeSource ClientBrandRetriever, две строки лога) — NPE в sanity-check вместо понятной диагностики при нестандартной загрузке классов | `FMLSanityChecker.call` | NPE на старте в кастомных лаунчерах вместо severe-сообщения | Null-guard CodeSource/Location во всех точках; неприменимый путь трактуется как dev-окружение |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ZipperUtil.zip` — `listFiles()` уже null-guarded с WARN.
+* `Property.isDefault/getIntList/isIntList` — списки валидируются перед парсингом; битые значения пропускаются с предупреждением; длины values/defaultValues сравниваются до индексации.
+* `WavefrontObject` — длины токенов проверяются до индексации, NumberFormatException обёрнута в ModelFormatException с номером строки.
+* `Configuration.load` — битые строки бросают RuntimeException с файлом и номером строки осознанно.
+* `GuiConfigEntries.IntegerEntry/DoubleEntry` — ввод ограничен, парсинг в try/catch(Throwable), пустой ввод обработан.
+* `GameData` charAt(0) — защищён isEmpty-проверками v23.
+* `LoadController.findActiveContainerFromStack` — containsKey перед get(0).
+* `ForgeHooks.onPlayerBlockPlace` ветка — size() проверен перед get(0); `ForgeEventFactory.onPlayerMultiBlockPlace`/`MultiPlaceEvent` вызываются только оттуда с size>1.
+* `ForgeMessage` — только DimensionRegisterMessage (AB2) и FluidIdMapMessage (Y1).
+* `FMLDeobfuscatingRemapper` — containsKey-then-put по внутренним SRG-данным (доверенные).
+* `FMLSanityChecker` внутреннее чтение jar — уже в catch(Throwable) с ERROR-логом.
+
+## Версия (v30)
+
+Релиз v30: внутренняя версия `ForgeVersion = 30.0.0.0`, тег и файлы — `v30`
+(`HaswellForge-v30.jar`, `HaswellForge-v30-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v28 — `ForgeVersion = 28.0.0.0`.
+релиз v29 — `ForgeVersion = 29.0.0.0`.
 
 ## Оформление релизов (правило)
 
