@@ -2,6 +2,7 @@ package cpw.mods.fml.common.network.internal;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 
 import java.io.IOException;
 import java.util.List;
@@ -35,7 +36,13 @@ public abstract class FMLMessage {
         @Override
         void fromBytes(ByteBuf buf)
         {
-            target = Side.values()[buf.readByte()];
+            int ordinal = buf.readByte();
+            Side[] sides = Side.values();
+            if (ordinal < 0 || ordinal >= sides.length)
+            {
+                throw new DecoderException("Invalid side ordinal in CompleteHandshake packet: " + ordinal);
+            }
+            target = sides[ordinal];
         }
         @Override
         void toBytes(ByteBuf buf)

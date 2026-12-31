@@ -423,7 +423,7 @@ public class Loader
         }
         catch (IOException ioe)
         {
-            FMLLog.log(Level.ERROR, ioe, "Failed to resolve loader directories: mods : %s ; config %s", canonicalModsDir.getAbsolutePath(),
+            FMLLog.log(Level.ERROR, ioe, "Failed to resolve loader directories: mods : %s ; config %s", modsDir.getAbsolutePath(),
                             configDir.getAbsolutePath());
             throw new LoaderException(ioe);
         }

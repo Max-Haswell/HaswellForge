@@ -591,12 +591,32 @@ VersionChecker) этим изменением не затронута.
 * `FMLSecurityManager` — deny-by-design, короткая реализация.
 * `Event`/`ListenerList` — границы и phase обрабатываются по построению.
 
-## Версия (v28)
+## Двадцать шестой аудит (v29): AB1–AB4
 
-Релиз v28: внутренняя версия `ForgeVersion = 28.0.0.0`, тег и файлы — `v28`
-(`HaswellForge-v28.jar`, `HaswellForge-v28-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| AB1 | `CompleteHandshake.fromBytes`: `Side.values()[buf.readByte()]` без проверки диапазона — байт ordinal вне 0..1 (битый/крафтовый пакет) давал ArrayIndexOutOfBoundsException в кодеке | `FMLMessage.CompleteHandshake` | AIOOBE при декодировании вместо чистого дисконнекта с причиной | Проверка диапазона ordinal → `DecoderException` с понятным сообщением |
+| AB2 | `DimensionMessageHandler`: регистрация измерения с неизвестным клиенту providerId пробрасывала IllegalArgumentException из `registerDimension` прямо в Netty-канал — логин обрывался стектрейсом | `DimensionMessageHandler.channelRead0` | Дисконнект при несовпадении модов вместо игнорирования одного измерения | Catch IAE → ERROR-лог с dimension/provider id, регистрация игнорируется |
+| AB3 | В catch-блоке `initializeLoader` лог строил аргумент `canonicalModsDir.getAbsolutePath()`, но при IOException на первом же `getCanonicalPath()` поле ещё null — NPE маскировал исходную ошибку | `Loader.initializeLoader` | NPE в диагностическом пути вместо LoaderException с причиной | Лог по исходному `modsDir` |
+| AB4 | Семь runtime-вызовов `e.printStackTrace()` в SplashProgress (захват GL-контекста, текстуры) писали стектрейс в stderr мимо лога (переопределения printStackTrace в EnhancedRuntimeException — по дизайну, не тронуты) | `SplashProgress` | Диагностика только в stderr, нет в fml-логе | `FMLLog.log(ERROR, e, ...)` на всех семи точках |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `HandshakeAck.phase` — значение только пишется/читается, как индекс массива нигде не используется.
+* `HandshakeMessageHandler` — начальное состояние выставляется в `channelActive` при создании EmbeddedChannel в конструкторе `NetworkDispatcher`.
+* `Loader.activeModContainer()`/`getActiveModList()` — null-safe относительно modController.
+* `FluidStack.isFluidEqual/containsFluid/isFluidStackIdentical` — null-safe.
+* `DimensionManager.getIDs(check)` — leak-детект по weak-карте безопасен.
+* `ForgeRuntimeCodec`/`FMLHandshakeCodec` — тонкие делегаты в `FMLIndexedMessageToMessageCodec` (release буфера — v15).
+* `FMLNetworkHandler.openGui`/`getEntitySpawningPacket` — null-guard'ы mc/EntityRegistration уже стоят.
+* `printStackTrace` в `main()` утилит-трансформеров и в `EnhancedRuntimeException` — по дизайну, не рантайм-пути.
+
+## Версия (v29)
+
+Релиз v29: внутренняя версия `ForgeVersion = 29.0.0.0`, тег и файлы — `v29`
+(`HaswellForge-v29.jar`, `HaswellForge-v29-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v27 — `ForgeVersion = 27.0.0.0`.
+релиз v28 — `ForgeVersion = 28.0.0.0`.
 
 ## Оформление релизов (правило)
 

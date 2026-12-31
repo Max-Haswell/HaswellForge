@@ -13,7 +13,14 @@ public class DimensionMessageHandler extends SimpleChannelInboundHandler<ForgeMe
     {
         if (!DimensionManager.isDimensionRegistered(msg.dimensionId))
         {
-            DimensionManager.registerDimension(msg.dimensionId, msg.providerId);
+            try
+            {
+                DimensionManager.registerDimension(msg.dimensionId, msg.providerId);
+            }
+            catch (IllegalArgumentException e)
+            {
+                FMLLog.log(Level.ERROR, e, "Server sent a dimension registration for dimension %d with unknown provider type %d - ignoring", msg.dimensionId, msg.providerId);
+            }
         }
     }
     @Override

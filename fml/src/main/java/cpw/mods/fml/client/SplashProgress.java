@@ -196,7 +196,7 @@ public class SplashProgress
         }
         catch (LWJGLException e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "SplashProgress exception");
             throw new RuntimeException(e);
         }
         Thread mainThread = Thread.currentThread();
@@ -384,7 +384,7 @@ public class SplashProgress
                 }
                 catch (LWJGLException e)
                 {
-                    e.printStackTrace();
+                    FMLLog.log(Level.ERROR, e, "SplashProgress exception");
                     throw new RuntimeException(e);
                 }
                 glClearColor((float)((backgroundColor >> 16) & 0xFF) / 0xFF, (float)((backgroundColor >> 8) & 0xFF) / 0xFF, (float)(backgroundColor & 0xFF) / 0xFF, 1);
@@ -411,7 +411,7 @@ public class SplashProgress
                 }
                 catch (LWJGLException e)
                 {
-                    e.printStackTrace();
+                    FMLLog.log(Level.ERROR, e, "SplashProgress exception");
                     throw new RuntimeException(e);
                 }
                 finally
@@ -459,7 +459,7 @@ public class SplashProgress
         }
         catch (LWJGLException e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "SplashProgress exception");
             throw new RuntimeException(e);
         }
     }
@@ -480,7 +480,7 @@ public class SplashProgress
         }
         catch (LWJGLException e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "SplashProgress exception");
             throw new RuntimeException(e);
         }
         lock.unlock();
@@ -502,7 +502,7 @@ public class SplashProgress
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            FMLLog.log(Level.ERROR, e, "SplashProgress exception");
             if (disableSplash())
             {
                 throw new EnhancedRuntimeException(e)
@@ -643,7 +643,7 @@ public class SplashProgress
             }
             catch(IOException e)
             {
-                e.printStackTrace();
+                FMLLog.log(Level.ERROR, e, "SplashProgress exception");
                 throw new RuntimeException(e);
             }
             finally
