@@ -18,6 +18,12 @@ public class HandshakeInjector extends ChannelOutboundHandlerAdapter {
         if (msg instanceof FMLProxyPacket)
         {
             this.dispatcher.sendProxy((FMLProxyPacket) msg);
+            promise.setSuccess();
+        }
+        else
+        {
+            // Not ours: pass through instead of dropping the message and leaking the promise
+            ctx.write(msg, promise);
         }
     }
 }

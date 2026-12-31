@@ -395,12 +395,33 @@ VersionChecker) этим изменением не затронута.
 * `FMLHandshakeClientState` — аттрибут IS_LOCAL устанавливается NetworkDispatcher до запуска состояний; `checkModList` null-безопасен.
 * `FMLModContainer.parseSimpleFieldAnnotation` — mc/f null-guard'ы и WARN-диагностика на месте.
 
-## Версия (v18)
+## Шестнадцатый аудит (v19): Q1–Q6
 
-Релиз v18: внутренняя версия `ForgeVersion = 18.0.0.0`, тег и файлы — `v18`
-(`HaswellForge-v18.jar`, `HaswellForge-v18-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| Q1 | Per-ticket `ModId` перезаписывал переменную владельца холдера на каждой итерации: тикет без `ModId` после тикета с `ModId` наследовал чужого владельца (битый/руками правленый forcedchunks.dat) | `ForgeChunkManager.loadWorldTickets` | Тикет уходил не тому владельцу, колбэк не находился или находился чужой | Локальная `ticketModId` на итерацию; владелец холдера неизменен |
+| Q2 | Не-`FMLProxyPacket` сообщения молча дропались в outbound-обработчике: сообщение терялось, `ChannelPromise` никогда не завершался (висящие фьючеры у `writeAndFlush`) | `FMLOutboundHandler.write` | Потенциальная потеря пакетов и утечка promise | Passthrough `ctx.write(msg, promise)` для чужих сообщений |
+| Q3 | `ALL`/`DIMENSION`/`ALLAROUNDPOINT` дёргали `getMinecraftServerInstance().getConfigurationManager().playerEntityList` без проверок — при остановке сервера/без сервера NPE в сетевом потоке | `FMLOutboundHandler.OutboundTarget` | NPE при отправке пакетов в периоды без работающего сервера | Единый `onlinePlayers()` с null-guard'ами, пустой список при отсутствии сервера |
+| Q4 | `findContainerFor(null)` → `ImmutableBiMap.get(null)` бросал NPE вместо null; ломал error-path `NetworkRegistry.registerGuiHandler(null, …)` | `FMLCommonHandler` | NPE вместо понятного RuntimeException о регистрации GUI в конструкторе | Null-guard в начале метода |
+| Q5 | Тот же паттерн, что Q2: не-proxy сообщения дропались без завершения promise, а у proxy-сообщений promise не помечался успешным после `sendProxy` | `HandshakeInjector.write` | Висящие ChannelFuture на handshake-записях; потеря чужих пакетов в handshake-пайплайне | Passthrough для не-proxy; `promise.setSuccess()` после отправки proxy |
+| Q6 | `unloadWorld`: `MinecraftServer.getServer().isServerRunning()` без null-check — на чистом клиенте без интегрированного сервера `getServer()` равен null | `ForgeChunkManager.unloadWorld` | NPE при выгрузке мира вне сервера | Null-guard: сервер отсутствует → трактуется как остановленный |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `Property` геттеры (getInt/getDouble/getIntList и др.) — фолбэки и WARN на месте, новых дефектов нет.
+* `GuiConfigEntries` (Integer/Double/Boolean entries) — ввод пользователя везде под try/catch и char-фильтрами.
+* `SplashProgress` — `printStackTrace` везде с последующим RuntimeException (принято в H-аудите); splash-thread работает до инициализации логгера.
+* Добавленные строки патчей (`patches/minecraft`) — поиск по substring/indexOf/charAt/.get(0)/split/parse* без совпадений.
+* `ZipperUtil` — только создание архивов (extraction нет, zip-slip неприменим); `FMLServerTweaker` — тонкий наследник FMLTweaker без изменений.
+* `DimensionManager.setWorld` — цепочки `getServer()` вызываются при загружаемом сервере по построению.
+* `NetworkRegistry` — обе стороны channels инициализируются в конструкторе; `DummyModContainer` возвращает пустые коллекции.
+
+## Версия (v19)
+
+Релиз v19: внутренняя версия `ForgeVersion = 19.0.0.0`, тег и файлы — `v19`
+(`HaswellForge-v19.jar`, `HaswellForge-v19-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v17 — `ForgeVersion = 17.0.0.0`.
+релиз v18 — `ForgeVersion = 18.0.0.0`.
 
 ## Оформление релизов (правило)
 

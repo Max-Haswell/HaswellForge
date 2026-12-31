@@ -121,6 +121,10 @@ public class FMLCommonHandler
      */
     public ModContainer findContainerFor(Object mod)
     {
+        if (mod == null)
+        {
+            return null;
+        }
         if (mod instanceof String)
         {
             return Loader.instance().getIndexedModList().get(mod);

@@ -8,6 +8,7 @@ import io.netty.util.AttributeKey;
 import java.util.List;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetworkManager;
+import net.minecraft.server.MinecraftServer;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
@@ -131,7 +132,7 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
             public List<NetworkDispatcher> selectNetworks(Object args, ChannelHandlerContext context, FMLProxyPacket packet)
             {
                 ImmutableList.Builder<NetworkDispatcher> builder = ImmutableList.<NetworkDispatcher>builder();
-                for (EntityPlayerMP player : (List<EntityPlayerMP>)FMLCommonHandler.instance().getMinecraftServerInstance().getConfigurationManager().playerEntityList)
+                for (EntityPlayerMP player : onlinePlayers())
                 {
                     NetworkDispatcher dispatcher = dispatcherFor(player);
                     if (dispatcher != null) builder.add(dispatcher);
@@ -160,7 +161,7 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
             {
                 int dimension = (Integer)args;
                 ImmutableList.Builder<NetworkDispatcher> builder = ImmutableList.<NetworkDispatcher>builder();
-                for (EntityPlayerMP player : (List<EntityPlayerMP>)FMLCommonHandler.instance().getMinecraftServerInstance().getConfigurationManager().playerEntityList)
+                for (EntityPlayerMP player : onlinePlayers())
                 {
                     if (dimension == player.dimension)
                     {
@@ -195,7 +196,7 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
             {
                 TargetPoint tp = (TargetPoint)args;
                 ImmutableList.Builder<NetworkDispatcher> builder = ImmutableList.<NetworkDispatcher>builder();
-                for (EntityPlayerMP player : (List<EntityPlayerMP>)FMLCommonHandler.instance().getMinecraftServerInstance().getConfigurationManager().playerEntityList)
+                for (EntityPlayerMP player : onlinePlayers())
                 {
                     if (player.dimension == tp.dimension)
                     {
@@ -246,6 +247,18 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
         public abstract List<NetworkDispatcher> selectNetworks(Object args, ChannelHandlerContext context, FMLProxyPacket packet);
     }
 
+    private static List<EntityPlayerMP> onlinePlayers()
+    {
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server == null || server.getConfigurationManager() == null || server.getConfigurationManager().playerEntityList == null)
+        {
+            return ImmutableList.of();
+        }
+        @SuppressWarnings("unchecked")
+        List<EntityPlayerMP> players = (List<EntityPlayerMP>) server.getConfigurationManager().playerEntityList;
+        return players;
+    }
+
     private static NetworkDispatcher dispatcherFor(EntityPlayerMP player)
     {
         if (player == null || player.playerNetServerHandler == null || player.playerNetServerHandler.netManager == null || player.playerNetServerHandler.netManager.channel() == null)
@@ -260,6 +273,8 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
     {
         if (!(msg instanceof FMLProxyPacket))
         {
+            // Not ours: pass through instead of dropping the message and leaking the promise
+            ctx.write(msg, promise);
             return;
         }
         FMLProxyPacket pkt = (FMLProxyPacket) msg;

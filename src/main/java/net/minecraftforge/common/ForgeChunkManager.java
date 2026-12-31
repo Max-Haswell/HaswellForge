@@ -459,16 +459,18 @@ public class ForgeChunkManager
                 for (int j = 0; j < tickets.tagCount(); j++)
                 {
                     NBTTagCompound ticket = (NBTTagCompound) tickets.getCompoundTagAt(j);
-                    modId = ticket.hasKey("ModId") ? ticket.getString("ModId") : modId;
+                    // Per-ticket ModId (player tickets) must not overwrite the holder owner
+                    // for subsequent tickets in this holder.
+                    String ticketModId = ticket.hasKey("ModId") ? ticket.getString("ModId") : modId;
                     byte typeOrdinal = ticket.getByte("Type");
                     if (typeOrdinal < 0 || typeOrdinal >= Type.values().length)
                     {
-                        FMLLog.warning("Found a chunkloading ticket with invalid type %d for mod %s - it will be removed from the world save", typeOrdinal, modId);
+                        FMLLog.warning("Found a chunkloading ticket with invalid type %d for mod %s - it will be removed from the world save", typeOrdinal, ticketModId);
                         continue;
                     }
                     Type type = Type.values()[typeOrdinal];
                     //byte ticketChunkDepth = ticket.getByte("ChunkListDepth");
-                    Ticket tick = new Ticket(modId, type, world);
+                    Ticket tick = new Ticket(ticketModId, type, world);
                     if (ticket.hasKey("ModData"))
                     {
                         tick.modData = ticket.getCompoundTag("ModData");
@@ -478,13 +480,13 @@ public class ForgeChunkManager
                         tick.player = ticket.getString("Player");
                         if (!playerLoadedTickets.containsKey(tick.modId))
                         {
-                            playerLoadedTickets.put(modId, ArrayListMultimap.<String,Ticket>create());
+                            playerLoadedTickets.put(ticketModId, ArrayListMultimap.<String,Ticket>create());
                         }
                         playerLoadedTickets.get(tick.modId).put(tick.player, tick);
                     }
                     else
                     {
-                        loadedTickets.put(modId, tick);
+                        loadedTickets.put(ticketModId, tick);
                     }
                     if (type == Type.ENTITY)
                     {
@@ -570,7 +572,8 @@ public class ForgeChunkManager
         forcedChunks.remove(world);
         dormantChunkCache.remove(world);
      // integrated server is shutting down
-        if (!MinecraftServer.getServer().isServerRunning())
+        MinecraftServer server = MinecraftServer.getServer();
+        if (server == null || !server.isServerRunning())
         {
             playerTickets.clear();
             tickets.clear();
