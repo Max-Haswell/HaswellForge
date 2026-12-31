@@ -261,6 +261,12 @@ public class GameData {
         for (Entry<String, Integer> entry : dataList.entrySet())
         {
             String itemName = entry.getKey();
+
+            if (itemName == null || itemName.isEmpty())
+            {
+                FMLLog.warning("Ignoring an entry with an empty name in the legacy ID data, id %d.", entry.getValue());
+                continue;
+            }
             @SuppressWarnings("unused")
             String realName = itemName.substring(1);
 
@@ -278,6 +284,13 @@ public class GameData {
         for (Entry<String, Integer> entry : dataList.entrySet())
         {
             String itemName = entry.getKey();
+
+            if (itemName == null || itemName.isEmpty())
+            {
+                FMLLog.warning("Removing item with an empty name from the legacy ID data, old id %d.", entry.getValue());
+                itemsToRemove.add(itemName);
+                continue;
+            }
 
             if (itemName.charAt(0) != '\u0001') // is an item
             {
@@ -362,7 +375,7 @@ public class GameData {
 
         for (String itemName : itemsToRemove)
         {
-            int colonIdx = itemName.indexOf(':');
+            int colonIdx = itemName == null ? -1 : itemName.indexOf(':');
             if (colonIdx > 1)
             {
                 modsMissing.add(itemName.substring(1, colonIdx));
@@ -414,7 +427,7 @@ public class GameData {
         {
             int id = dataList.remove(itemName);
 
-            FMLLog.warning("Removed Item %s, old id %d.", itemName.substring(1), id);
+            FMLLog.warning("Removed Item %s, old id %d.", itemName == null || itemName.isEmpty() ? String.valueOf(itemName) : itemName.substring(1), id);
         }
 
         for (Map.Entry<String, Integer> entry : itemsToRelocate.entrySet())

@@ -45,6 +45,11 @@ public class EventBus implements IEventExceptionHandler
 
     public synchronized void register(Object target)
     {
+        if (target == null)
+        {
+            FMLLog.log(Level.ERROR, new Throwable(), "Unable to register a null event handler target");
+            return;
+        }
         if (listeners.containsKey(target))
         {
             return;
@@ -121,6 +126,10 @@ public class EventBus implements IEventExceptionHandler
 
     public synchronized void unregister(Object object)
     {
+        if (object == null)
+        {
+            return;
+        }
         ArrayList<IEventListener> list = listeners.remove(object);
         if (list == null)
             return;

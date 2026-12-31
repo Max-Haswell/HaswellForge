@@ -475,12 +475,31 @@ VersionChecker) этим изменением не затронута.
 * `FMLMessage.EntitySpawnMessage` — кодирование/декодирование согласованы.
 * `HandshakeCompletionHandler` — null-dispatcher (повторный CompleteHandshake) уже обрабатывается WARN'ом без краша.
 
-## Версия (v22)
+## Двадцатый аудит (v23): V1–V5
 
-Релиз v22: внутренняя версия `ForgeVersion = 22.0.0.0`, тег и файлы — `v22`
-(`HaswellForge-v22.jar`, `HaswellForge-v22-client.jar`, drop-in копия для
+| # | Находка | Где | Симптом | Решение |
+|---|---|---|---|---|
+| V1 | Legacy-путь загрузки реестровых данных (`ItemData` без `BlockedItemIds`) читал ключи прямо из NBT сейва и дёргал `charAt(0)`/`substring(1)` без проверок: пустой ключ (отсутствующий `K`) — StringIndexOutOfBoundsException при загрузке старого мира | `GameData.fixBrokenIds` | Краш загрузки мира с кривым/битым legacy-сейвом | Guard'ы null/empty в обоих циклах (пропуск/удаление с WARN), null-safe подстановки в диагностике |
+| V2 | В discovery-пути два голых `Throwables.propagate(e)`: чтение файла класса в каталоге модов и парсинг mcmod.info — падение без контекста, какой именно файл/источник бит | `DirectoryDiscoverer`, `MetadataCollection.from` | Старт умирал с обёрнутым исключением без имени файла | ERROR-лог с путём файла / именем источника перед propagate (семантика не меняется) |
+| V3 | `getChannel(name, side)` падал NPE при null-стороне или null-имени (`channels.get(null)` → null → `.get(name)`) | `NetworkRegistry.getChannel` | NPE публичного API на null-входах | Guard: null → return null |
+| V4 | `registerGuiHandler(null, …)`: `findContainerFor(null)` корректно даёт null (v19), но лог строил `mod.getClass().getName()` и падал NPE, маскируя предусмотренную понятную ошибку регистрации | `NetworkRegistry.registerGuiHandler` | NPE вместо внятного RuntimeException | Null-safe тип в сообщении («null») |
+| V5 | `EventBus.register(null)`/`unregister(null)` падали NPE из `ConcurrentHashMap` (null-ключ запрещён) вместо понятной диагностики | `EventBus` | NPE публичного API на null-цели | Явные guard'ы: register — ERROR + return, unregister — тихий return |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `WavefrontObject` (OBJ-модели) — regex-валидация строк и `resolveIndex` с проверкой границ уже стоят; NumberFormat/AIOOBE превращаются в ModelFormatException.
+* `FluidStack.loadFluidStackFromNBT` / `FluidTank.readFromNBT` — null-safe, неизвестная жидкость даёт null.
+* `DimensionManager.createProviderFor`/`unloadWorlds`/`loadDimensionDataMap` — исключения создания провайдера логируются с контекстом, null-compound обрабатывается.
+* `ListenerList.getListeners` — synchronized-снапшот массива, `EventBus.post` безопасен при параллельной (де)регистрации.
+* `Property.getInt`/`getDouble` — fallback на default при битом значении уже реализован.
+* `MetadataCollection.from` — битый JSON (JsonParseException) уже логируется и игнорируется; V2 добавляет контекст только для прочих исключений.
+
+## Версия (v23)
+
+Релиз v23: внутренняя версия `ForgeVersion = 23.0.0.0`, тег и файлы — `v23`
+(`HaswellForge-v23.jar`, `HaswellForge-v23-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v21 — `ForgeVersion = 21.0.0.0`.
+релиз v22 — `ForgeVersion = 22.0.0.0`.
 
 ## Оформление релизов (правило)
 

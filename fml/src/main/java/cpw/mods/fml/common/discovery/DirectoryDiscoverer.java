@@ -146,6 +146,7 @@ public class DirectoryDiscoverer implements ITypeDiscoverer
                 }
                 catch (Exception e)
                 {
+                    FMLLog.log(Level.ERROR, e, "There was a problem reading the file %s - probably this is a corrupt file", file.getPath());
                     Throwables.propagate(e);
                 }
                 finally

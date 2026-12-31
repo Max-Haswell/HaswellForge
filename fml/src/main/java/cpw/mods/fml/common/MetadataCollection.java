@@ -83,6 +83,7 @@ public class MetadataCollection
         }
         catch (Exception e)
         {
+            FMLLog.log(Level.ERROR, e, "An unexpected exception occurred while parsing the mcmod.info file in %s", sourceName);
             throw Throwables.propagate(e);
         }
         finally
