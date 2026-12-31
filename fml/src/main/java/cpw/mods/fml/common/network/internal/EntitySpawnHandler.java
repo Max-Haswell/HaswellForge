@@ -73,7 +73,7 @@ public class EntitySpawnHandler extends SimpleChannelInboundHandler<FMLMessage.E
         WorldClient wc = FMLClientHandler.instance().getWorldClient();
         if (wc == null)
         {
-            throw new RuntimeException("Could not spawn mod entity ModID: " + spawnMsg.modId + " EntityID: " + spawnMsg.modEntityId +
+            throw new RuntimeException("Could not spawn mod entity ModID: " + spawnMsg.modId + " EntityID: " + spawnMsg.modEntityTypeId +
                     " - no client world is loaded. Please contact mod author or server admin.");
         }
         Class<? extends Entity> cls = er.getEntityClass();
