@@ -49,8 +49,16 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 public class FMLNetworkHandler
 {
-    public static final int READ_TIMEOUT = FMLPropertyInts.parseInt("fml.readTimeout", 30);
-    public static final int LOGIN_TIMEOUT = FMLPropertyInts.parseInt("fml.loginTimeout", 600);
+    public static final int READ_TIMEOUT = parsePositiveInt("fml.readTimeout", 30);
+    public static final int LOGIN_TIMEOUT = parsePositiveInt("fml.loginTimeout", 600);
+
+    private static int parsePositiveInt(String property, int defaultValue)
+    {
+        // Non-positive timeouts from a mistyped -D flag must fall back to the default:
+        // LOGIN_TIMEOUT=0 disconnects logins on the first tick, negatives silently disable both timeouts
+        int value = FMLPropertyInts.parseInt(property, defaultValue);
+        return value > 0 ? value : defaultValue;
+    }
     private static EnumMap<Side, FMLEmbeddedChannel> channelPair;
 
     public static void fmlServerHandshake(ServerConfigurationManager scm, NetworkManager manager, EntityPlayerMP player)
