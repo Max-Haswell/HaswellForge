@@ -918,12 +918,25 @@ VersionChecker) этим изменением не затронута.
 * `ModClassLoader` — делегирует RelaunchClassLoader, контракты ClassLoader.
 * `FMLCommonHandler.showGuiScreen/queryUser` — все вызывающие работают после beginLoading по построению жизненного цикла.
 
-## Версия (v45)
+## Сорок третий аудит (v46): AS1–AS2
 
-Релиз v45: внутренняя версия `ForgeVersion = 45.0.0.0`, тег и файлы — `v45`
-(`HaswellForge-v45.jar`, `HaswellForge-v45-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AS1 | `GameRegistry.addShapedRecipe/addShapelessRecipe` с null-результатом клали рецепт с null-выходом в ванильный список: падение откладывалось до первого совпадения в крафте (NPE на `getCraftingResult`) вместо отказа при регистрации | Null-результат → IAE на границе GameRegistry, как в ore-рецептах (AM1) |
+| AS2 | `GameRegistry.addRecipe((IRecipe) null)` клал null в список рецептов: NPE на любом подборе рецепта в CraftingManager.findMatchingRecipe | Null-рецепт → IAE в точке регистрации |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `GameRegistry.addSmelting` — ванильный FurnaceRecipes хранит null-результат, а печь null-результат штатно трактует как «нет плавки».
+* `FMLRuntimeCodec` — усечения пакетов FML|FML теперь обёрнуты в DecoderException (AR1); SimpleIndexedCodec модовых сообщений — контракт fromBytes у модов (AN).
+* `GameRegistry.registerBlock/registerItem` — null-объект ловится общим catch с LoaderException (AE).
+
+## Версия (v46)
+
+Релиз v46: внутренняя версия `ForgeVersion = 46.0.0.0`, тег и файлы — `v46`
+(`HaswellForge-v46.jar`, `HaswellForge-v46-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v44 — `ForgeVersion = 44.0.0.0`.
+релиз v45 — `ForgeVersion = 45.0.0.0`.
 
 ## Оформление релизов (правило)
 

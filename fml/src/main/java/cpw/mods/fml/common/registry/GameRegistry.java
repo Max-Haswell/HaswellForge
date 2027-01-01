@@ -247,17 +247,29 @@ public class GameRegistry
 
     public static IRecipe addShapedRecipe(ItemStack output, Object... params)
     {
+        if (output == null)
+        {
+            throw new IllegalArgumentException("Shaped recipe result must not be null");
+        }
         return CraftingManager.getInstance().addRecipe(output, params);
     }
 
     public static void addShapelessRecipe(ItemStack output, Object... params)
     {
+        if (output == null)
+        {
+            throw new IllegalArgumentException("Shapeless recipe result must not be null");
+        }
         CraftingManager.getInstance().addShapelessRecipe(output, params);
     }
 
     @SuppressWarnings("unchecked")
     public static void addRecipe(IRecipe recipe)
     {
+        if (recipe == null)
+        {
+            throw new IllegalArgumentException("Recipe must not be null");
+        }
         CraftingManager.getInstance().getRecipeList().add(recipe);
     }
 
