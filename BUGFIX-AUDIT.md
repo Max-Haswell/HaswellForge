@@ -904,12 +904,26 @@ VersionChecker) этим изменением не затронута.
 * `FMLCommonHandler` lifecycle-методы с делегатом (`handleServerStarted`, `onServerStart`) — вызываются только после beginLoading по построению жизненного цикла.
 * `NetworkDispatcher`/`FMLHandshakeClientState` — FML_DISPATCHER/IS_LOCAL выставляются конструктором до потока сообщений (AE).
 
-## Версия (v44)
+## Сорок второй аудит (v45): AR1
 
-Релиз v44: внутренняя версия `ForgeVersion = 44.0.0.0`, тег и файлы — `v44`
-(`HaswellForge-v44.jar`, `HaswellForge-v44-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AR1 | Усечённый пакет канала FML|FML (CompleteHandshake/OpenGui/EntitySpawn/EntityAdjust с обрезанной частью после дискриминатора) давал сырой IndexOutOfBoundsException из Netty в `FMLRuntimeCodec.decodeInto` — третий кодек семейства, не покрытый AN1/AN2 | Тот же перехват в DecoderException с именем сообщения в `FMLRuntimeCodec.decodeInto` |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `OpenGuiHandler` — null-игрок и отсутствие контейнера уже обработаны с WARN (Haswell-правки до этого прохода).
+* `EntitySpawnHandler`/`lookupModSpawn` — неизвестный modId/typeId даёт понятный RuntimeException; null-контейнер в lookup guard'ится.
+* `ObjectHolderRegistry` — сканирование ванильных Items/Blocks с пробросом исключений по построению.
+* `ModClassLoader` — делегирует RelaunchClassLoader, контракты ClassLoader.
+* `FMLCommonHandler.showGuiScreen/queryUser` — все вызывающие работают после beginLoading по построению жизненного цикла.
+
+## Версия (v45)
+
+Релиз v45: внутренняя версия `ForgeVersion = 45.0.0.0`, тег и файлы — `v45`
+(`HaswellForge-v45.jar`, `HaswellForge-v45-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v43 — `ForgeVersion = 43.0.0.0`.
+релиз v44 — `ForgeVersion = 44.0.0.0`.
 
 ## Оформление релизов (правило)
 

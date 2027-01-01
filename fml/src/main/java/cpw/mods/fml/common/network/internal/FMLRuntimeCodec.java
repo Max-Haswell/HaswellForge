@@ -3,6 +3,7 @@ package cpw.mods.fml.common.network.internal;
 import com.google.common.base.Splitter;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.DecoderException;
 import cpw.mods.fml.common.FMLLog;
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.FMLIndexedMessageToMessageCodec;
@@ -25,7 +26,14 @@ public class FMLRuntimeCodec extends FMLIndexedMessageToMessageCodec<FMLMessage>
     @Override
     public void decodeInto(ChannelHandlerContext ctx, ByteBuf source, FMLMessage msg)
     {
-        msg.fromBytes(source);
+        try
+        {
+            msg.fromBytes(source);
+        }
+        catch (IndexOutOfBoundsException e)
+        {
+            throw new DecoderException("Truncated FML message " + msg.getClass().getSimpleName() + " received", e);
+        }
     }
 
     @Override
