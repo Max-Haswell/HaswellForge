@@ -931,12 +931,26 @@ VersionChecker) этим изменением не затронута.
 * `FMLRuntimeCodec` — усечения пакетов FML|FML теперь обёрнуты в DecoderException (AR1); SimpleIndexedCodec модовых сообщений — контракт fromBytes у модов (AN).
 * `GameRegistry.registerBlock/registerItem` — null-объект ловится общим catch с LoaderException (AE).
 
-## Версия (v46)
+## Сорок четвёртый аудит (v47): AT1
 
-Релиз v46: внутренняя версия `ForgeVersion = 46.0.0.0`, тег и файлы — `v46`
-(`HaswellForge-v46.jar`, `HaswellForge-v46-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AT1 | Публичные конструкторы `BlockEvent.PlaceEvent`/`MultiPlaceEvent` падали криптично на null-входах: `blockSnapshot.x` в super-вызове, `player.getCurrentEquippedItem()`, `blockSnapshots.get(0)` и `ImmutableList.copyOf(null)` при пустом/null списке — IndexOutOfBounds/NullPointer вместо понятной ошибки конструирования события | Статические проверки в super-вызове и теле: snapshot не null, игрок не null, список непуст — IllegalArgumentException с причиной на месте конструирования |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `GuiMessageDialog.initGui` — `buttonList.get(0)` гарантирован суперклассом GuiDisconnected (ровно одна кнопка).
+* `VersionParser.parseVersionReference` — размер частей проверяется до индексации (AD5).
+* `MarkerTransformer` — размер строки проверяется с именем линии в исключении.
+* `FluidRegistry.initFluidIDs` — единственный вызывающий передаёт карты из сообщения (инициализированы конструктором); null-default'ы внутри уже обрабатываются с ERROR.
+* `ForgeEventFactory.onPlayerMultiBlockPlace` — вызывается только при size > 1 (ForgeHooks).
+
+## Версия (v47)
+
+Релиз v47: внутренняя версия `ForgeVersion = 47.0.0.0`, тег и файлы — `v47`
+(`HaswellForge-v47.jar`, `HaswellForge-v47-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v45 — `ForgeVersion = 45.0.0.0`.
+релиз v46 — `ForgeVersion = 46.0.0.0`.
 
 ## Оформление релизов (правило)
 

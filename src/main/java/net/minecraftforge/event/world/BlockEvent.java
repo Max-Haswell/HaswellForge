@@ -133,8 +133,21 @@ public class BlockEvent extends Event {
         public final Block placedBlock;
         public final Block placedAgainst;
 
+        private static BlockSnapshot requireBlockSnapshot(BlockSnapshot blockSnapshot)
+        {
+            if (blockSnapshot == null)
+            {
+                throw new IllegalArgumentException("PlaceEvent requires a block snapshot");
+            }
+            return blockSnapshot;
+        }
+
         public PlaceEvent(BlockSnapshot blockSnapshot, Block placedAgainst, EntityPlayer player) {
-            super(blockSnapshot.x, blockSnapshot.y, blockSnapshot.z, blockSnapshot.world, blockSnapshot.getCurrentBlock(), blockSnapshot.meta);
+            super(requireBlockSnapshot(blockSnapshot).x, blockSnapshot.y, blockSnapshot.z, blockSnapshot.world, blockSnapshot.getCurrentBlock(), blockSnapshot.meta);
+            if (player == null)
+            {
+                throw new IllegalArgumentException("PlaceEvent requires a player");
+            }
             this.player = player;
             this.itemInHand = player.getCurrentEquippedItem();
             this.blockSnapshot = blockSnapshot;
@@ -159,12 +172,21 @@ public class BlockEvent extends Event {
         private final List<BlockSnapshot> blockSnapshots;
 
         public MultiPlaceEvent(List<BlockSnapshot> blockSnapshots, Block placedAgainst, EntityPlayer player) {
-            super(blockSnapshots.get(0), placedAgainst, player);
+            super(firstBlockSnapshot(blockSnapshots), placedAgainst, player);
             this.blockSnapshots = ImmutableList.copyOf(blockSnapshots);
             if (DEBUG)
             {
                 System.out.printf("Created MultiPlaceEvent - [PlacedAgainst: %s ][ItemInHand: %s ][Player: %s ]\n", placedAgainst, this.itemInHand, player);
             }
+        }
+
+        private static BlockSnapshot firstBlockSnapshot(List<BlockSnapshot> blockSnapshots)
+        {
+            if (blockSnapshots == null || blockSnapshots.isEmpty() || blockSnapshots.get(0) == null)
+            {
+                throw new IllegalArgumentException("MultiPlaceEvent requires at least one block snapshot");
+            }
+            return blockSnapshots.get(0);
         }
 
         /**
