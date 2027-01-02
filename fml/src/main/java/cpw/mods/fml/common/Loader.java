@@ -635,7 +635,7 @@ public class Loader
      */
     public static boolean isModLoaded(String modname)
     {
-        return instance().namedMods.containsKey(modname) && instance().modController != null && instance().modController.getModState(instance.namedMods.get(modname))!=ModState.DISABLED;
+        return instance().namedMods != null && instance().namedMods.containsKey(modname) && instance().modController != null && instance().modController.getModState(instance.namedMods.get(modname))!=ModState.DISABLED;
     }
 
     public File getConfigDir()
@@ -755,7 +755,8 @@ public class Loader
 
     public Map<String,ModContainer> getIndexedModList()
     {
-        return ImmutableMap.copyOf(namedMods);
+        // namedMods is only created inside loadMods(); queries before that get an empty map
+        return namedMods == null ? ImmutableMap.<String, ModContainer>of() : ImmutableMap.copyOf(namedMods);
     }
 
     public void initializeMods()
@@ -1016,7 +1017,7 @@ public class Loader
 
     public void runtimeDisableMod(String modId)
     {
-        ModContainer mc = namedMods.get(modId);
+        ModContainer mc = namedMods == null ? null : namedMods.get(modId);
         if (mc == null)
         {
             FMLLog.warning("Cannot disable unknown mod %s", modId);

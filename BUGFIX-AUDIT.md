@@ -945,12 +945,26 @@ VersionChecker) этим изменением не затронута.
 * `FluidRegistry.initFluidIDs` — единственный вызывающий передаёт карты из сообщения (инициализированы конструктором); null-default'ы внутри уже обрабатываются с ERROR.
 * `ForgeEventFactory.onPlayerMultiBlockPlace` — вызывается только при size > 1 (ForgeHooks).
 
-## Версия (v47)
+## Сорок пятый аудит (v48): AU1
 
-Релиз v47: внутренняя версия `ForgeVersion = 47.0.0.0`, тег и файлы — `v47`
-(`HaswellForge-v47.jar`, `HaswellForge-v47-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AU1 | `Loader` запросы по `namedMods` падали NPE в окне до `loadMods()`: карта создаётся только внутри loadMods, а `isModLoaded` разыменовывал её первым операндом (проверка modController из AJ1 стояла второй и была недостижима при null-карте), `getIndexedModList()` делал `ImmutableMap.copyOf(null)`, `runtimeDisableMod` — `namedMods.get` | Null-guards по `namedMods`: isModLoaded → false без карты, getIndexedModList → пустая ImmutableMap, runtimeDisableMod → существующий путь «неизвестный мод» |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `FMLNetworkHandler.openGui/checkModList` — null-пути уже обработаны (AB/AG/AH).
+* `FluidRegistry.initFluidIDs` — единственный вызывающий передаёт инициализированные карты сообщения.
+* `ServerToClientConnectionEstablishedHandler` — тонкий триггер отправки FluidIdMap при установлении соединения.
+* `ModAccessTransformer.addJar` — вызывающие из CoreModManager передают открытые JarFile; файл AT-строк обрабатывает проверяемый processATFile (AL).
+* `OreDictionary.itemMatches/getOreID(ItemStack)` — null-гард'ы уже стоят.
+
+## Версия (v48)
+
+Релиз v48: внутренняя версия `ForgeVersion = 48.0.0.0`, тег и файлы — `v48`
+(`HaswellForge-v48.jar`, `HaswellForge-v48-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v46 — `ForgeVersion = 46.0.0.0`.
+релиз v47 — `ForgeVersion = 47.0.0.0`.
 
 ## Оформление релизов (правило)
 
