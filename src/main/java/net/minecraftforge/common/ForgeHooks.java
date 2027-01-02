@@ -125,6 +125,7 @@ public class ForgeHooks
 
     public static float blockStrength(Block block, EntityPlayer player, World world, int x, int y, int z)
     {
+        if (block == null || player == null || world == null) return 0.0F;
         int metadata = world.getBlockMetadata(x, y, z);
         float hardness = block.getBlockHardness(world, x, y, z);
         if (hardness < 0.0F)
@@ -144,7 +145,7 @@ public class ForgeHooks
 
     public static boolean isToolEffective(ItemStack stack, Block block, int metadata)
     {
-        if (stack == null || stack.getItem() == null)
+        if (stack == null || stack.getItem() == null || block == null)
         {
             return false;
         }
@@ -196,6 +197,7 @@ public class ForgeHooks
 
     public static int getTotalArmorValue(EntityPlayer player)
     {
+        if (player == null) return 0;
         int ret = 0;
         for (int x = 0; x < player.inventory.armorInventory.length; x++)
         {

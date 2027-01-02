@@ -36,6 +36,7 @@ public abstract class FMLIndexedMessageToMessageCodec<A> extends MessageToMessag
 
     public FMLIndexedMessageToMessageCodec<A> addDiscriminator(int discriminator, Class<? extends A> type)
     {
+        Preconditions.checkArgument(type != null, "Message type must not be null");
         Preconditions.checkArgument(discriminator >= 0 && discriminator <= 255,
             "Discriminator %s is out of range (0-255) for message %s", discriminator, type);
         Preconditions.checkArgument(!types.containsKey(type),

@@ -134,6 +134,7 @@ public class ByteBufUtils {
      */
     public static void writeUTF8String(ByteBuf to, String string)
     {
+        if (string == null) throw new IllegalArgumentException("String to write must not be null");
         byte[] utf8Bytes = string.getBytes(Charsets.UTF_8);
         Validate.isTrue(varIntByteCount(utf8Bytes.length) < 3, "The string is too long for this encoding.");
         writeVarInt(to, utf8Bytes.length, 2);

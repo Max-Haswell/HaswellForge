@@ -1076,12 +1076,27 @@ VersionChecker) этим изменением не затронута.
 * `FMLEventChannel.register/unregister` делегируют в EventBus, который уже null-безопасен (AZ).
 * Внутренние фабрики передают не-null значения: ForgeHooks.onServerChatEvent — `net.playerEntity`, canInteractWith — `player.openContainer`, патчи Chunk/ChunkProviderClient — `this`/загруженный чанк; BlockTallGrass передаёт в getGrassSeed свой мир.
 
-## Версия (v56)
+## Пятьдесят четвёртый аудит (v57): BD1–BD3
 
-Релиз v56: внутренняя версия `ForgeVersion = 56.0.0.0`, тег и файлы — `v56`
-(`HaswellForge-v56.jar`, `HaswellForge-v56-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| BD1 | `FMLIndexedMessageToMessageCodec.addDiscriminator(id, null)` падал NPE внутри `ConcurrentHashMap.containsKey(null)` вместо понятного IAE — проверки диапазона дискриминатора и дублей при этом не срабатывали | `Preconditions.checkArgument(type != null)` первой проверкой — IAE с сообщением до обращений к картам |
+| BD2 | `ByteBufUtils.writeUTF8String(to, null)` падал NPE на `string.getBytes` | IAE на null-строку до кодирования |
+| BD3 | Запросные хелперы ForgeHooks без null-guardов — в отличие от соседних canHarvestBlock/canToolHarvestBlock: `blockStrength(null block/player/world)` падал NPE на `world.getBlockMetadata`/`block.getBlockHardness`/`player.getBreakSpeed`; `isToolEffective(stack, null block)` — NPE на `block.isToolEffective`; `getTotalArmorValue(null player)` — NPE на `player.inventory` | Ранние return по существующим конвенциям класса: 0.0F у blockStrength, false у isToolEffective (null в его существующий guard), 0 у getTotalArmorValue |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `ForgeHooks.canHarvestBlock/canToolHarvestBlock` уже возвращают false на null block/player/stack.
+* `MetadataCollection.from(null stream, ...)` уже возвращает пустую коллекцию (на этот контракт опирается DirectoryDiscoverer).
+* `TopologicalSort` — внутренняя утилита сортировки загрузчика (графы строит ModSorter из данных Loader).
+* `FMLControlledNamespacedRegistry`: putObject уже бросает осмысленные NPE/IAE на null/пустые имена и null-объекты; getObject/getRaw/containsKey null-толерантны по контракту.
+
+## Версия (v57)
+
+Релиз v57: внутренняя версия `ForgeVersion = 57.0.0.0`, тег и файлы — `v57`
+(`HaswellForge-v57.jar`, `HaswellForge-v57-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v55 — `ForgeVersion = 55.0.0.0`.
+релиз v56 — `ForgeVersion = 56.0.0.0`.
 
 ## Оформление релизов (правило)
 
