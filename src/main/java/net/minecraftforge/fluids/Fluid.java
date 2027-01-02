@@ -104,6 +104,10 @@ public class Fluid
 
     public Fluid(String fluidName)
     {
+        if (fluidName == null)
+        {
+            throw new IllegalArgumentException("Fluid name must not be null");
+        }
         this.fluidName = fluidName.toLowerCase(Locale.ENGLISH);
         this.unlocalizedName = fluidName;
     }

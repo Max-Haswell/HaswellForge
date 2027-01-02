@@ -11,12 +11,28 @@ public class ChunkCoordComparator implements java.util.Comparator<ChunkCoordIntP
 
     public ChunkCoordComparator(EntityPlayerMP entityplayer)
     {
+        if (entityplayer == null)
+        {
+            throw new IllegalArgumentException("Entity player must not be null");
+        }
         x = (int) entityplayer.posX >> 4;
         z = (int) entityplayer.posZ >> 4;
     }
 
     public int compare(ChunkCoordIntPair a, ChunkCoordIntPair b)
     {
+        if (a == b)
+        {
+            return 0;
+        }
+        if (a == null)
+        {
+            return -1;
+        }
+        if (b == null)
+        {
+            return 1;
+        }
         if (a.equals(b))
         {
             return 0;

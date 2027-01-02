@@ -498,6 +498,7 @@ public class VersionRange
 
     public ArtifactVersion matchVersion( List<ArtifactVersion> versions )
     {
+        if (versions == null) return null;
         // TODO: could be more efficient by sorting the list and then moving along the restrictions in order?
 
         ArtifactVersion matched = null;
@@ -517,7 +518,7 @@ public class VersionRange
 
     public boolean containsVersion( ArtifactVersion version )
     {
-        if ( restrictions == null )
+        if ( version == null || restrictions == null )
         {
             return false;
         }

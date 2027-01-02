@@ -94,6 +94,10 @@ public class Configuration
      */
     public Configuration(File file, String configVersion)
     {
+        if (file == null)
+        {
+            throw new IllegalArgumentException("Config file cannot be null");
+        }
         this.file = file;
         this.definedConfigVersion = configVersion;
         String basePath = ((File)(FMLInjectionData.data()[6])).getAbsolutePath().replace(File.separatorChar, '/').replace("/.", "");
@@ -142,7 +146,7 @@ public class Configuration
     @Override
     public String toString()
     {
-        return file.getAbsolutePath();
+        return file == null ? "Configuration[]" : file.getAbsolutePath();
     }
 
     public String getDefinedConfigVersion()
@@ -238,6 +242,7 @@ public class Configuration
     public Property get(String category, String key, boolean[] defaultValues, String comment,
             boolean isListLengthFixed, int maxListLength)
     {
+        if (defaultValues == null) defaultValues = new boolean[0];
         String[] values = new String[defaultValues.length];
         for (int i = 0; i < defaultValues.length; i++)
         {
@@ -378,6 +383,7 @@ public class Configuration
     public Property get(String category, String key, int[] defaultValues, String comment, int minValue, int maxValue,
             boolean isListLengthFixed, int maxListLength)
     {
+        if (defaultValues == null) defaultValues = new int[0];
         String[] values = new String[defaultValues.length];
         for (int i = 0; i < defaultValues.length; i++)
         {
@@ -520,6 +526,7 @@ public class Configuration
     public Property get(String category, String key, double[] defaultValues, String comment, double minValue, double maxValue,
             boolean isListLengthFixed, int maxListLength)
     {
+        if (defaultValues == null) defaultValues = new double[0];
         String[] values = new String[defaultValues.length];
         for (int i = 0; i < defaultValues.length; i++)
         {
@@ -668,6 +675,7 @@ public class Configuration
     public Property get(String category, String key, String[] defaultValues, String comment,
             boolean isListLengthFixed, int maxListLength, Pattern validationPattern)
     {
+        if (defaultValues == null) defaultValues = new String[0];
         Property prop = get(category, key, defaultValues, comment, STRING);
         prop.setIsListLengthFixed(isListLengthFixed);
         prop.setMaxListLength(maxListLength);
@@ -693,6 +701,10 @@ public class Configuration
      */
     public Property get(String category, String key, String defaultValue, String comment, Property.Type type)
     {
+        if (category == null || key == null)
+        {
+            throw new IllegalArgumentException("Config category name and property key cannot be null");
+        }
         if (!caseSensitiveCustomCategories)
         {
             category = category.toLowerCase(Locale.ENGLISH);
@@ -741,6 +753,10 @@ public class Configuration
      */
     public Property get(String category, String key, String[] defaultValues, String comment, Property.Type type)
     {
+        if (category == null || key == null)
+        {
+            throw new IllegalArgumentException("Config category name and property key cannot be null");
+        }
         if (!caseSensitiveCustomCategories)
         {
             category = category.toLowerCase(Locale.ENGLISH);
@@ -1189,6 +1205,7 @@ public class Configuration
 
     public void removeCategory(ConfigCategory category)
     {
+        if (category == null) return;
         for (ConfigCategory child : category.getChildren())
         {
             removeCategory(child);
@@ -1213,6 +1230,8 @@ public class Configuration
      */
     public Configuration setCategoryComment(String category, String comment)
     {
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setComment(comment);
@@ -1232,6 +1251,8 @@ public class Configuration
      */
     public Configuration setCategoryLanguageKey(String category, String langKey)
     {
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setLanguageKey(langKey);
@@ -1247,6 +1268,8 @@ public class Configuration
     public Configuration setCategoryConfigEntryClass(String category, Class<? extends IConfigEntry> clazz)
     {
         
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setConfigEntryClass(clazz);
@@ -1260,6 +1283,8 @@ public class Configuration
      */
     public Configuration setCategoryRequiresWorldRestart(String category, boolean requiresWorldRestart)
     {
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setRequiresWorldRestart(requiresWorldRestart);
@@ -1274,6 +1299,8 @@ public class Configuration
      */
     public Configuration setCategoryRequiresMcRestart(String category, boolean requiresMcRestart)
     {
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setRequiresMcRestart(requiresMcRestart);
@@ -1286,6 +1313,8 @@ public class Configuration
      */
     public Configuration setCategoryPropertyOrder(String category, List<String> propOrder)
     {
+        if (category == null)
+            throw new IllegalArgumentException("Config category name cannot be null");
         if (!caseSensitiveCustomCategories)
             category = category.toLowerCase(Locale.ENGLISH);
         getCategory(category).setPropertyOrder(propOrder);

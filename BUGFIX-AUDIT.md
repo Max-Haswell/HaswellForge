@@ -1047,12 +1047,27 @@ VersionChecker) этим изменением не затронута.
 * `OreDictionary.registerOreImpl` уже отклоняет null ore/name с bigWarning+return; `doesOreNameExist(null)` безопасен при отсутствии null-записи (BA3 убирает источник загрязнения).
 * `ForgeDirection.getOrientation/getOpposite` уже безопасны для невалидных id (UNKNOWN-контракт).
 
-## Версия (v54)
+## Пятьдесят второй аудит (v55): BB1–BB4
 
-Релиз v54: внутренняя версия `ForgeVersion = 54.0.0.0`, тег и файлы — `v54`
-(`HaswellForge-v54.jar`, `HaswellForge-v54-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| BB1 | `Configuration.get(...)` с null category падал NPE на `category.toLowerCase` до штатного IAE из getCategory (caseSensitiveCustomCategories по умолчанию false); null key — NPE внутри TreeMap категории на containsKey; все setCategory* имели тот же порядок разыменования; `removeCategory(null)` — NPE; конструктор `Configuration(null file)` — NPE на `file.getAbsolutePath()`; `toString()` безфайлового экземпляра — тот же NPE; массивные get(...) с null defaultValues — NPE на `defaultValues.length` в числовых/булевых делегатах | IAE на null category/key в обеих воронках get и во всех setCategory*; null-массивы приведения → пустой массив в полных делегатах; removeCategory(null) — no-op; конструктор с null-файлом → IAE; toString() без файла возвращает «Configuration[]» |
+| BB2 | Конструктор `Fluid(null)` падал NPE на `fluidName.toLowerCase` в первой же строке | IAE на null-имя жидкости до разыменования |
+| BB3 | `VersionRange.containsVersion(null)` и `Restriction.containsVersion(null)` падали NPE глубоко в compareTo при null-версии; `matchVersion(null-список)` — NPE на for-each | Null-версия не содержится ни в каком диапазоне (false); null-список в matchVersion → null («ничего не совпало») — те же failure-конвенции, что у createFromVersionSpec(null) → null в этом же классе |
+| BB4 | `ChunkCoordComparator(null player)` падал NPE в конструкторе на `entityplayer.posX`; `compare(null, ...)` — NPE на `a.equals(b)` | Конструктор → IAE на null-игрока; compare null-безопасен (null < non-null, оба null равны) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `Configuration.getCategory(null)` уже бросает IAE; `hasCategory/hasKey` с null-аргументами безопасны (HashMap.get); скалярные делегаты get() передают в воронку не-null строки.
+* `ForgeRuntimeCodec` уже оборачивает усечённые пакеты в DecoderException (тот же паттерн, что AR в FMLRuntimeCodec); отрицательный размер списка в FluidIdMapMessage уже отсекается с ERROR.
+* `AsynchronousExecutor`: конструктор уже бросает IAE на null provider; внутренние вызывающие chunk-io передают не-null параметры.
+
+## Версия (v55)
+
+Релиз v55: внутренняя версия `ForgeVersion = 55.0.0.0`, тег и файлы — `v55`
+(`HaswellForge-v55.jar`, `HaswellForge-v55-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v53 — `ForgeVersion = 53.0.0.0`.
+релиз v54 — `ForgeVersion = 54.0.0.0`.
 
 ## Оформление релизов (правило)
 

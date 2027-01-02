@@ -79,6 +79,7 @@ public class Restriction
 
     public boolean containsVersion( ArtifactVersion version )
     {
+        if ( version == null ) return false;
         if ( lowerBound != null )
         {
             int comparison = lowerBound.compareTo( version );
