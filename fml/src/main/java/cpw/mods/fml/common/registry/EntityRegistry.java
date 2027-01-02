@@ -152,7 +152,19 @@ public class EntityRegistry
     @SuppressWarnings("unchecked")
     private void doModEntityRegistration(Class<? extends Entity> entityClass, String entityName, int id, Object mod, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates)
     {
+        if (entityClass == null)
+        {
+            throw new IllegalArgumentException("Mod entity class must not be null");
+        }
+        if (entityName == null)
+        {
+            throw new IllegalArgumentException("Mod entity name must not be null");
+        }
         ModContainer mc = FMLCommonHandler.instance().findContainerFor(mod);
+        if (mc == null)
+        {
+            throw new IllegalArgumentException(String.format("Cannot register mod entity %s without a known mod container for %s - pass your mod instance as the mod argument", entityName, mod));
+        }
         EntityRegistration er = new EntityRegistration(mc, entityClass, entityName, id, trackingRange, updateFrequency, sendsVelocityUpdates);
         try
         {
@@ -180,6 +192,10 @@ public class EntityRegistry
 
     public static void registerGlobalEntityID(Class <? extends Entity > entityClass, String entityName, int id)
     {
+        if (entityClass == null || entityName == null)
+        {
+            throw new IllegalArgumentException("Global entity registration requires a non-null entity class and name");
+        }
         if (EntityList.classToStringMapping.containsKey(entityClass))
         {
             ModContainer activeModContainer = Loader.instance().activeModContainer();
@@ -259,8 +275,16 @@ public class EntityRegistry
 
     public static void addSpawn(Class <? extends EntityLiving > entityClass, int weightedProb, int min, int max, EnumCreatureType typeOfCreature, BiomeGenBase... biomes)
     {
+        if (entityClass == null)
+        {
+            throw new IllegalArgumentException("Spawn registration entity class must not be null");
+        }
         for (BiomeGenBase biome : biomes)
         {
+            if (biome == null)
+            {
+                throw new IllegalArgumentException("Spawn registration biome must not be null");
+            }
             @SuppressWarnings("unchecked")
             List<SpawnListEntry> spawns = biome.getSpawnableList(typeOfCreature);
 

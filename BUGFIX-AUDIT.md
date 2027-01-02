@@ -973,12 +973,25 @@ VersionChecker) этим изменением не затронута.
 * `FMLDeobfuscatingRemapper.loadSrgData` — длина частей SRG-строк проверяется по типам с WARN.
 * `DimensionManager.getProvider/getProviderType` — незарегистрированное измерение: понятный IAE/null по контракту.
 
-## Версия (v49)
+## Сорок седьмой аудит (v50): AW1–AW2
 
-Релиз v49: внутренняя версия `ForgeVersion = 49.0.0.0`, тег и файлы — `v49`
-(`HaswellForge-v49.jar`, `HaswellForge-v49-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AW1 | `EntityRegistry.registerModEntity` с неизвестным mod-объектом (или null) падал NPE на `mc.getModId()` внутри try — ловился только IllegalArgumentException дублей, поэтому регистрация падала криптично вместо понятной ошибки; null-класс/имя давали отложенные падения | Проверки на границе: null-класс/имя и неизвестный контейнер → IAE с указанием передать экземпляр мода; та же проверка класса/имени в registerGlobalEntityID |
+| AW2 | `EntityRegistry.addSpawn` с null-классом сущности или null-биомом в varargs: null-класс откладывал падение до спавна в мире, null-биом ронял регистрацию NPE на `getSpawnableList` | Null-класс/биом → IAE в точке регистрации |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `NetworkDispatcher.get/allocAndSet` — manager приходит от ванильных патчей сети (не null по построению); внутренняя объектная модель жизненного цикла.
+* `OreDictionary.itemMatches` — null-пары уже обрабатываются сравнением ссылок.
+* `FMLDeobfuscatingRemapper` SRG-парсинг — длины частей строк проверяются по типам с WARN.
+
+## Версия (v50)
+
+Релиз v50: внутренняя версия `ForgeVersion = 50.0.0.0`, тег и файлы — `v50`
+(`HaswellForge-v50.jar`, `HaswellForge-v50-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v48 — `ForgeVersion = 48.0.0.0`.
+релиз v49 — `ForgeVersion = 49.0.0.0`.
 
 ## Оформление релизов (правило)
 
