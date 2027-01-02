@@ -34,6 +34,7 @@ public class FluidTank implements IFluidTank
 
     public FluidTank readFromNBT(NBTTagCompound nbt)
     {
+        if (nbt == null) return this;
         if (!nbt.hasKey("Empty"))
         {
             FluidStack fluid = FluidStack.loadFluidStackFromNBT(nbt);
@@ -48,6 +49,7 @@ public class FluidTank implements IFluidTank
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt)
     {
+        if (nbt == null) nbt = new NBTTagCompound();
         if (fluid != null)
         {
             fluid.writeToNBT(nbt);

@@ -198,6 +198,11 @@ public class EnumHelper
     @SuppressWarnings("rawtypes")
     public static <T extends Enum<? >> T addEnum(Class[][] map, Class<T> enumType, String enumName, Object... paramValues)
     {
+        if (map == null)
+        {
+            FMLLog.severe("Cannot add enum constant %s to %s: enum type map is null", enumName, enumType);
+            return null;
+        }
         for (Class[] lookup : map)
         {
             if (lookup[0] == enumType)
@@ -216,6 +221,11 @@ public class EnumHelper
     @SuppressWarnings("unchecked")
     public static <T extends Enum<? >> T addEnum(Class<T> enumType, String enumName, Class<?>[] paramTypes, Object[] paramValues)
     {
+        if (enumType == null || enumName == null || paramTypes == null || paramValues == null)
+        {
+            FMLLog.severe("Cannot add enum constant %s to %s: enum type, name and parameter arrays must not be null", enumName, enumType);
+            return null;
+        }
         if (!isSetup)
         {
             setup();

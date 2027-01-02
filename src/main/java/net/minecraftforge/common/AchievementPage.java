@@ -20,8 +20,22 @@ public class AchievementPage
 
     public AchievementPage(String name, Achievement... achievements)
     {
+        if (name == null)
+        {
+            throw new IllegalArgumentException("Achievement page name must not be null");
+        }
         this.name = name;
-        this.achievements = new LinkedList<Achievement>(Arrays.asList(achievements));
+        this.achievements = new LinkedList<Achievement>();
+        if (achievements != null)
+        {
+            for (Achievement achievement : achievements)
+            {
+                if (achievement != null)
+                {
+                    this.achievements.add(achievement);
+                }
+            }
+        }
     }
 
     public String getName()
@@ -42,6 +56,10 @@ public class AchievementPage
      */
     public static void registerAchievementPage(AchievementPage page)
     {
+        if (page == null)
+        {
+            throw new IllegalArgumentException("Achievement page must not be null");
+        }
         if (getAchievementPage(page.getName()) != null)
         {
             throw new RuntimeException("Duplicate achievement page name \"" + page.getName() + "\"!");
@@ -56,6 +74,10 @@ public class AchievementPage
      */
     public static AchievementPage getAchievementPage(int index)
     {
+        if (index < 0 || index >= achievementPages.size())
+        {
+            return null;
+        }
         return achievementPages.get(index);
     }
     
@@ -103,6 +125,11 @@ public class AchievementPage
     
     public static String getTitle(int index)
     {
-        return index == -1 ? "Minecraft" : getAchievementPage(index).getName();
+        if (index == -1)
+        {
+            return "Minecraft";
+        }
+        AchievementPage page = getAchievementPage(index);
+        return page == null ? "Minecraft" : page.getName();
     }
 }

@@ -57,7 +57,7 @@ public class FluidStack
 
     public FluidStack(FluidStack stack, int amount)
     {
-        this(stack.getFluid(), amount, stack.tag);
+        this(stack == null ? null : stack.getFluid(), amount, stack == null ? null : stack.tag);
     }
 
     // To be removed in 1.8
@@ -106,6 +106,7 @@ public class FluidStack
 
     public NBTTagCompound writeToNBT(NBTTagCompound nbt)
     {
+        if (nbt == null) nbt = new NBTTagCompound();
         nbt.setString("FluidName", FluidRegistry.getFluidName(getFluid()));
         nbt.setInteger("Amount", amount);
 

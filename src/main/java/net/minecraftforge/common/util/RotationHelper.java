@@ -112,6 +112,10 @@ public class RotationHelper {
 
     public static boolean rotateVanillaBlock(Block block, World worldObj, int x, int y, int z, ForgeDirection axis)
     {
+        if (worldObj == null || axis == null)
+        {
+            return false;
+        }
         if (worldObj.isRemote)
         {
             return false;

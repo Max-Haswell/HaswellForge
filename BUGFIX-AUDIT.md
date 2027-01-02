@@ -1016,12 +1016,28 @@ VersionChecker) этим изменением не затронута.
 * ForgeHooks.getGrassSeed уже null-безопасен для null-seed записей (AY4 — только граница добавления).
 * ObfuscationReflectionHelper: null-instance легитимен для статических полей — сознательно не guard-ится.
 
-## Версия (v52)
+## Пятидесятый аудит (v53): AZ1–AZ4
 
-Релиз v52: внутренняя версия `ForgeVersion = 52.0.0.0`, тег и файлы — `v52`
-(`HaswellForge-v52.jar`, `HaswellForge-v52-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AZ1 | `AchievementPage.getAchievementPage(int)` по собственному контракту («or null if invalid index») бросал IndexOutOfBoundsException на индексе вне списка; `getTitle` на таком индексе падал следом; `registerAchievementPage(null)` — NPE на `page.getName()`; конструктор принимал null-имя (любой последующий поиск по имени падал NPE) и падал NPE на null-массиве достижений | getAchievementPage(int) возвращает null для индекса вне списка по контракту; getTitle при отсутствующей странице возвращает «Minecraft»; registerAchievementPage(null) и null-имя конструктора → IAE; null-массив/элементы достижений пропускаются |
+| AZ2 | `EnumHelper.addEnum` с null enumType/именем/param-массивами или null-картой типов падал NPE (в 4-аргументном варианте — NPE обёрнутый в RuntimeException с null-сообщением из catch) вместо штатного failure-контракта «log severe + return null», на который опираются вызывающие (BiomeDictionary.Type.getType и BiomeManager.BiomeType.getType превращают null в IAE) | Null-аргументы → severe-лог и return null в обоих публичных вариантах addEnum |
+| AZ3 | `FluidStack(FluidStack null, amount)` падал криптичным NPE на `stack.getFluid()` вместо штатного IAE конструктора от null-fluid; `writeToNBT(null)` у FluidStack и FluidTank — NPE; `FluidTank.readFromNBT(null)` — NPE на `hasKey` | Копирующий конструктор пропускает null в делегирующий (штатный IAE от null-fluid); writeToNBT при null создаёт новый compound и возвращает его; readFromNBT при null возвращает пустой танк как есть |
+| AZ4 | `RotationHelper.rotateVanillaBlock` с null-миром падал NPE на `worldObj.isRemote` в первой же проверке; с null-осью — NPE глубоко в `getRotation(axis)` | Ранний `return false` при null world/axis — «вращение не выполнено», как для клиентского мира |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `EventBus`: register(null) уже ERROR+return, post(null) — false, unregister(null) — return; конструктор с exception handler защищён Preconditions.
+* `FakePlayerFactory`: get/getMinecraft уже бросают IAE на null world/profile; unloadWorld(null) безопасно ничего не делает.
+* `FluidContainerRegistry` и `FluidTank.fill/drain`: уже null-guard-нуты (null fluid/data при регистрации — warning+false; null resource при fill — 0; пустой танк при drain — null).
+* `RotationHelper.getValidVanillaBlockRotations(null)`: цепочка instanceof/equality безопасно возвращает VALID_DIRECTIONS; внутренняя вызывающая сторона (Block.rotateBlock) всегда передаёт не-null мир и ось.
+
+## Версия (v53)
+
+Релиз v53: внутренняя версия `ForgeVersion = 53.0.0.0`, тег и файлы — `v53`
+(`HaswellForge-v53.jar`, `HaswellForge-v53-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v51 — `ForgeVersion = 51.0.0.0`.
+релиз v52 — `ForgeVersion = 52.0.0.0`.
 
 ## Оформление релизов (правило)
 
