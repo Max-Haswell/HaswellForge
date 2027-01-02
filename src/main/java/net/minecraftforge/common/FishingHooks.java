@@ -21,9 +21,21 @@ public class FishingHooks
     private static ArrayList<WeightedRandomFishable> junk = new ArrayList<WeightedRandomFishable>();
     private static ArrayList<WeightedRandomFishable> treasure = new ArrayList<WeightedRandomFishable>();
 
-    public static void addFish(WeightedRandomFishable item) { fish.add(item); }
-    public static void addJunk(WeightedRandomFishable item) { junk.add(item); }
-    public static void addTreasure(WeightedRandomFishable item) { treasure.add(item); }
+    public static void addFish(WeightedRandomFishable item)
+    {
+        if (item == null) throw new IllegalArgumentException("Fishable item must not be null");
+        fish.add(item);
+    }
+    public static void addJunk(WeightedRandomFishable item)
+    {
+        if (item == null) throw new IllegalArgumentException("Fishable item must not be null");
+        junk.add(item);
+    }
+    public static void addTreasure(WeightedRandomFishable item)
+    {
+        if (item == null) throw new IllegalArgumentException("Fishable item must not be null");
+        treasure.add(item);
+    }
 
     public static void removeFish(Predicate<WeightedRandomFishable> test) { remove(fish.iterator(), test); }
     public static void removeJunk(Predicate<WeightedRandomFishable> test) { remove(junk.iterator(), test); }
@@ -36,6 +48,7 @@ public class FishingHooks
 
     public static ItemStack getRandomFishable(Random rand, float chance, int luck, int speed)
     {
+        if (rand == null) throw new IllegalArgumentException("Random must not be null");
         float junkChance = 0.1F - luck * 0.025F - speed * 0.01F;
         float treasureChance = 0.05F + luck * 0.01F - speed * 0.01F;
         junkChance = MathHelper.clamp_float(junkChance, 0.0F, 1.0F);
@@ -86,6 +99,7 @@ public class FishingHooks
 
     private static void remove(Iterator<WeightedRandomFishable> iter, Predicate<WeightedRandomFishable> test)
     {
+        if (test == null) throw new IllegalArgumentException("Removal predicate must not be null");
         while (iter.hasNext())
             if (!test.apply(iter.next()))
                 iter.remove();

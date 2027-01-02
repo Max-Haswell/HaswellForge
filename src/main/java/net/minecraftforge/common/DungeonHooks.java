@@ -29,6 +29,10 @@ public class DungeonHooks
         {
             throw new IllegalArgumentException("Rarity must be greater then zero");
         }
+        if (name == null)
+        {
+            throw new IllegalArgumentException("Dungeon mob name must not be null");
+        }
 
         for (DungeonMob mob : dungeonMobs)
         {
@@ -50,6 +54,10 @@ public class DungeonHooks
      */
     public static int removeDungeonMob(String name)
     {
+        if (name == null)
+        {
+            return 0;
+        }
         for (DungeonMob mob : dungeonMobs)
         {
             if (name.equals(mob.type))
@@ -68,6 +76,10 @@ public class DungeonHooks
      */
     public static String getRandomDungeonMob(Random rand)
     {
+        if (rand == null)
+        {
+            throw new IllegalArgumentException("Random must not be null");
+        }
         DungeonMob mob = (DungeonMob)WeightedRandom.getRandomItem(rand, dungeonMobs);
         if (mob == null)
         {
@@ -83,13 +95,19 @@ public class DungeonHooks
         public DungeonMob(int weight, String type)
         {
             super(weight);
+            if (type == null)
+            {
+                throw new IllegalArgumentException("Dungeon mob type must not be null");
+            }
             this.type = type;
         }
 
         @Override
         public boolean equals(Object target)
         {
-            return target instanceof DungeonMob && type.equals(((DungeonMob)target).type);
+            if (!(target instanceof DungeonMob)) return false;
+            DungeonMob other = (DungeonMob)target;
+            return type == null ? other.type == null : type.equals(other.type);
         }
     }
 

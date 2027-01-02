@@ -341,6 +341,10 @@ public class BiomeDictionary
      */
     public static void makeBestGuess(BiomeGenBase biome)
     {
+        if (biome == null)
+        {
+            return;
+        }
         if (biome.theBiomeDecorator.treesPerChunk >= 3)
         {
             if (biome.isHighHumidity() && biome.temperature >= 0.9F)

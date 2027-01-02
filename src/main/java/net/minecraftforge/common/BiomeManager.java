@@ -118,6 +118,7 @@ public class BiomeManager
 
     public static void addStrongholdBiome(BiomeGenBase biome)
     {
+        if (biome == null) return;
         if (!strongHoldBiomes.contains(biome))
         {
             strongHoldBiomes.add(biome);
@@ -126,6 +127,7 @@ public class BiomeManager
 
     public static void removeStrongholdBiome(BiomeGenBase biome)
     {
+        if (biome == null) return;
         if (!strongHoldBiomesBlackList.contains(biome))
         {
             strongHoldBiomesBlackList.add(biome);
@@ -134,6 +136,7 @@ public class BiomeManager
 
     public static void addSpawnBiome(BiomeGenBase biome)
     {
+        if (biome == null) return;
         if (!WorldChunkManager.allowedBiomes.contains(biome))
         {
             WorldChunkManager.allowedBiomes.add(biome);
@@ -142,6 +145,7 @@ public class BiomeManager
 
     public static void removeSpawnBiome(BiomeGenBase biome)
     {
+        if (biome == null) return;
         if (WorldChunkManager.allowedBiomes.contains(biome))
         {
             WorldChunkManager.allowedBiomes.remove(biome);
@@ -167,6 +171,7 @@ public class BiomeManager
     
     public static void removeBiome(BiomeType type, BiomeEntry entry)
     {
+        if (type == null) return;
         isModded = true;
         
         int idx = type.ordinal();
@@ -180,6 +185,7 @@ public class BiomeManager
     
     public static ImmutableList<BiomeEntry> getBiomes(BiomeType type)
     {
+        if (type == null) return null;
         int idx = type.ordinal();
         List<BiomeEntry> list = idx >= biomes.length ? null : biomes[idx];
         
@@ -188,6 +194,7 @@ public class BiomeManager
     
     public static boolean isTypeListModded(BiomeType type)
     {
+        if (type == null) return false;
         int idx = type.ordinal();
         TrackedList<BiomeEntry> list = idx >= biomes.length ? null : biomes[idx];
         
@@ -235,6 +242,10 @@ public class BiomeManager
         public BiomeEntry(BiomeGenBase biome, int weight)
         {
             super(weight);
+            if (biome == null)
+            {
+                throw new IllegalArgumentException("Biome entry biome must not be null");
+            }
             
             this.biome = biome;
         }

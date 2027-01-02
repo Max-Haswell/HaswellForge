@@ -986,12 +986,27 @@ VersionChecker) этим изменением не затронута.
 * `OreDictionary.itemMatches` — null-пары уже обрабатываются сравнением ссылок.
 * `FMLDeobfuscatingRemapper` SRG-парсинг — длины частей строк проверяются по типам с WARN.
 
-## Версия (v50)
+## Сорок восьмой аудит (v51): AX1–AX4
 
-Релиз v50: внутренняя версия `ForgeVersion = 50.0.0.0`, тег и файлы — `v50`
-(`HaswellForge-v50.jar`, `HaswellForge-v50-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AX1 | `DungeonHooks.addDungeonMob(null, rarity)` падал NPE на `name.equals(mob.type)` в цикле поиска; `removeDungeonMob(null)` — тот же NPE; публичный конструктор `DungeonMob` принимал null-тип, и `equals` падал на `type.equals(...)` | Null-имя в addDungeonMob → IAE (как rarity<=0 в том же методе); removeDungeonMob(null) → 0 («не найден»); конструктор DungeonMob отклоняет null-тип IAE, equals null-безопасен; getRandomDungeonMob(null rand) → IAE |
+| AX2 | `FishingHooks.addFish/addJunk/addTreasure(null)` клали null в списки добычи — падение откладывалось до `getRandomFishable` при рыбалке; `removeFish/removeJunk/removeTreasure(null)` падали NPE на `test.apply` | Null-элемент при регистрации и null-предикат при удалении → IAE на границе; getRandomFishable(null rand) → IAE |
+| AX3 | `BiomeManager.removeBiome/getBiomes/isTypeListModded(null type)` падали NPE на `type.ordinal()` — в отличие от уже guard-нутого addBiome; `addStrongholdBiome/addSpawnBiome(null)` клали null в списки с отложенным падением при генерации крепости и выборе спавн-биома; конструктор `BiomeEntry` принимал null-биом, разыменование в GenLayerBiome падало при генерации мира | Null-тип: removeBiome молча выходит, getBiomes возвращает null («нет списка», как для отсутствующего типа), isTypeListModded — false; null-биом в add/removeStronghold/Spawn игнорируется (как addVillageBiome); конструктор BiomeEntry отклоняет null-биом IAE |
+| AX4 | Публичный `BiomeDictionary.makeBestGuess(null)` падал NPE на `biome.theBiomeDecorator`, хотя все остальные публичные методы класса null-безопасны, а внутренний checkRegistration null отсекает | Ранний return при null-биоме в начале makeBestGuess |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `BiomeDictionary` прочие публичные методы (`registerBiomeType`, `getTypesForBiome`, `areBiomesEquivalent`, `isBiomeOfType`, `getBiomesForType`, `Type.getType`) уже null-безопасны/IAE по контракту.
+* `BiomeManager.BiomeType.getType(null)` уже бросает IAE; `addVillageBiome/removeVillageBiome` уже игнорируют null.
+* Внутренние вызывающие DungeonHooks/FishingHooks (патчи WorldGenDungeons и EntityFishHook) передают не-null rand; статические списки ванильной добычи непусты по построению.
+
+## Версия (v51)
+
+Релиз v51: внутренняя версия `ForgeVersion = 51.0.0.0`, тег и файлы — `v51`
+(`HaswellForge-v51.jar`, `HaswellForge-v51-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v49 — `ForgeVersion = 49.0.0.0`.
+релиз v50 — `ForgeVersion = 50.0.0.0`.
 
 ## Оформление релизов (правило)
 
