@@ -41,8 +41,8 @@ minecraft {
 group = 'net.minecraftforge'
 version = getVersionFromJava(getProject(), 'src/main/java/net/minecraftforge/common/ForgeVersion.java')
 
-// Release name and artifact version; the internal ForgeVersion is 51.0.0.0
-version = 'v51'
+// Release name and artifact version; the internal ForgeVersion is 52.0.0.0
+version = 'v52'
 
 jenkins {
     job = 'minecraftforge'

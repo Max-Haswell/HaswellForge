@@ -92,6 +92,9 @@ public class LanguageRegistry
     @Deprecated
     public void addStringLocalization(String key, String lang, String value)
     {
+        if (key == null || value == null) {
+            throw new IllegalArgumentException("Localization key and value must not be null");
+        }
         Properties langPack=modLanguageData.get(lang);
         if (langPack==null) {
             langPack=new Properties();
@@ -135,7 +138,11 @@ public class LanguageRegistry
         } else if (objectToName instanceof Block) {
             objectName=((Block)objectToName).getUnlocalizedName();
         } else if (objectToName instanceof ItemStack) {
-            objectName=((ItemStack)objectToName).getItem().getUnlocalizedName((ItemStack)objectToName);
+            Item item = ((ItemStack)objectToName).getItem();
+            if (item == null) {
+                throw new IllegalArgumentException(String.format("Illegal object for naming %s",objectToName));
+            }
+            objectName=item.getUnlocalizedName((ItemStack)objectToName);
         } else {
             throw new IllegalArgumentException(String.format("Illegal object for naming %s",objectToName));
         }
@@ -211,6 +218,10 @@ public class LanguageRegistry
     @Deprecated
     public void loadLocalization(URL localizationFile, String lang, boolean isXML)
     {
+        if (localizationFile == null) {
+            FMLLog.log(Level.ERROR, "Unable to load localization from a null URL for language %s", lang);
+            return;
+        }
         InputStream langStream = null;
         Properties langPack = new Properties();
 
@@ -250,11 +261,13 @@ public class LanguageRegistry
             p = new Properties();
             modLanguageData.put(language, p);
         }
+        if (parsedLangFile == null) return;
         p.putAll(parsedLangFile);
     }
 
     public void loadLanguagesFor(ModContainer container, Side side)
     {
+        if (container == null) return;
         File source = container.getSource();
         try
         {

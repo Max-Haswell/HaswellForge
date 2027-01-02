@@ -30,6 +30,7 @@ public class ObfuscationReflectionHelper
 {
     public static <T, E> T getPrivateValue(Class<? super E> classToAccess, E instance, int fieldIndex)
     {
+        if (classToAccess == null) throw new IllegalArgumentException("Class to access must not be null");
         try
         {
             return ReflectionHelper.getPrivateValue(classToAccess, instance, fieldIndex);
@@ -43,6 +44,8 @@ public class ObfuscationReflectionHelper
 
     public static String[] remapFieldNames(String className, String... fieldNames)
     {
+        if (className == null) throw new IllegalArgumentException("Class name must not be null");
+        if (fieldNames == null) throw new IllegalArgumentException("Field names must not be null");
         String internalClassName = FMLDeobfuscatingRemapper.INSTANCE.unmap(className.replace('.', '/'));
         String[] mappedNames = new String[fieldNames.length];
         int i = 0;
@@ -55,6 +58,7 @@ public class ObfuscationReflectionHelper
 
     public static <T, E> T getPrivateValue(Class<? super E> classToAccess, E instance, String... fieldNames)
     {
+        if (classToAccess == null) throw new IllegalArgumentException("Class to access must not be null");
         try
         {
             return ReflectionHelper.getPrivateValue(classToAccess, instance, remapFieldNames(classToAccess.getName(),fieldNames));
@@ -73,6 +77,7 @@ public class ObfuscationReflectionHelper
 
     public static <T, E> void setPrivateValue(Class<? super T> classToAccess, T instance, E value, int fieldIndex)
     {
+        if (classToAccess == null) throw new IllegalArgumentException("Class to access must not be null");
         try
         {
             ReflectionHelper.setPrivateValue(classToAccess, instance, value, fieldIndex);
@@ -86,6 +91,7 @@ public class ObfuscationReflectionHelper
 
     public static <T, E> void setPrivateValue(Class<? super T> classToAccess, T instance, E value, String... fieldNames)
     {
+        if (classToAccess == null) throw new IllegalArgumentException("Class to access must not be null");
         try
         {
             ReflectionHelper.setPrivateValue(classToAccess, instance, value, remapFieldNames(classToAccess.getName(), fieldNames));

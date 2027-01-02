@@ -41,6 +41,7 @@ public class MinecraftForge
      */
     public static void addGrassSeed(ItemStack seed, int weight)
     {
+        if (seed == null) return;
         ForgeHooks.seedList.add(new SeedEntry(seed, weight));
     }
 

@@ -1001,12 +1001,27 @@ VersionChecker) этим изменением не затронута.
 * `BiomeManager.BiomeType.getType(null)` уже бросает IAE; `addVillageBiome/removeVillageBiome` уже игнорируют null.
 * Внутренние вызывающие DungeonHooks/FishingHooks (патчи WorldGenDungeons и EntityFishHook) передают не-null rand; статические списки ванильной добычи непусты по построению.
 
-## Версия (v51)
+## Сорок девятый аудит (v52): AY1–AY4
 
-Релиз v51: внутренняя версия `ForgeVersion = 51.0.0.0`, тег и файлы — `v51`
-(`HaswellForge-v51.jar`, `HaswellForge-v51-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AY1 | `ForgeChunkManager.requestPlayerTicket` с null-миром падал криптичным NPE внутри `getTickets` (MapMaker-карта не допускает null-ключ) — в отличие от `requestTicket`, где null-мир штатно логируется ERROR и возвращает null; `ticketCountAvailableFor(mod, null world)` — тот же NPE; `putDormantChunk(null chunk)` падал на `chunk.worldObj`, `fetchDormantChunk(null world)` — на null-ключе кэша | requestPlayerTicket проверяет мир как requestTicket (ERROR + null); ticketCountAvailableFor при null-мире возвращает 0; put/fetchDormantChunk при null — no-op/null |
+| AY2 | `LanguageRegistry`: `injectLanguage` с null-картой падал NPE на `putAll`; `loadLocalization(URL null, ...)` — NPE на `openStream` (ловится только IOException); `addStringLocalization` с null-ключом/значением — NPE Hashtable.put; `addNameForObject` на ItemStack с null-предметом — NPE на `getItem().getUnlocalizedName`; `loadLanguagesFor(null container)` — NPE | Null-карта в injectLanguage игнорируется; null URL логируется ERROR и возвращается; null key/value → IAE; ItemStack без предмета → существующий IAE «Illegal object for naming»; null container → return |
+| AY3 | `ObfuscationReflectionHelper.remapFieldNames(null className / null fieldNames)` падал NPE на `replace`/`length`; `get/setPrivateValue` с null-классом падал NPE на `classToAccess.getName()` при ремаппе и в catch-блоках, маскируя исходную UnableToFind/UnableToAccess ошибку | IAE на null className/fieldNames в remapFieldNames и на null classToAccess во всех четырёх get/set вариантах — до обращения к ReflectionHelper |
+| AY4 | `MinecraftForge.addGrassSeed(null, ...)` добавлял запись с null-семенем в весовой список ForgeHooks навсегда: `getGrassSeed` такую запись терпит (возвращает null), но запись с весом вечно разбавляет пул и может подавлять дроп семян | Null-семя игнорируется на границе добавления (как ChestGenHooks.addItem) |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Остальные публичные пути ForgeChunkManager уже guard-нуты: releaseTicket/forceChunk/reorderChunk/unforceChunk игнорируют null ticket/chunk; requestTicket при null-мире — ERROR+null; setForcedChunkLoadingCallback для неизвестного мода — WARN+return; getPersistentChunksFor неизвестного мира — пустой multimap.
+* ForgeHooks.getGrassSeed уже null-безопасен для null-seed записей (AY4 — только граница добавления).
+* ObfuscationReflectionHelper: null-instance легитимен для статических полей — сознательно не guard-ится.
+
+## Версия (v52)
+
+Релиз v52: внутренняя версия `ForgeVersion = 52.0.0.0`, тег и файлы — `v52`
+(`HaswellForge-v52.jar`, `HaswellForge-v52-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v50 — `ForgeVersion = 50.0.0.0`.
+релиз v51 — `ForgeVersion = 51.0.0.0`.
 
 ## Оформление релизов (правило)
 

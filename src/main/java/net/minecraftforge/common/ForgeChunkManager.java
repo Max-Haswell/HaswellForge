@@ -609,7 +609,7 @@ public class ForgeChunkManager
     public static int ticketCountAvailableFor(Object mod, World world)
     {
         ModContainer container = getContainer(mod);
-        if (container!=null)
+        if (container!=null && world!=null)
         {
             String modId = container.getModId();
             int allowedCount = getMaxTicketLengthFor(modId);
@@ -650,6 +650,11 @@ public class ForgeChunkManager
         if (mc == null)
         {
             FMLLog.log(Level.ERROR, "Failed to locate the container for mod instance %s (%s : %x)", mod, (mod == null ? "null" : mod.getClass().getName()), System.identityHashCode(mod));
+            return null;
+        }
+        if (world == null)
+        {
+            FMLLog.log(Level.ERROR, "Failed to request a player ticket for mod %s with a null world", mc.getModId());
             return null;
         }
         if (playerTickets.get(player).size()>playerTicketLength)
@@ -932,6 +937,7 @@ public class ForgeChunkManager
 
     public static void putDormantChunk(long coords, Chunk chunk)
     {
+        if (chunk == null) return;
         Cache<Long, Chunk> cache = dormantChunkCache.get(chunk.worldObj);
         if (cache != null)
         {
@@ -942,6 +948,7 @@ public class ForgeChunkManager
     @SuppressWarnings("unchecked")
     public static Chunk fetchDormantChunk(long coords, World world)
     {
+        if (world == null) return null;
         Cache<Long, Chunk> cache = dormantChunkCache.get(world);
         if (cache == null)
         {
