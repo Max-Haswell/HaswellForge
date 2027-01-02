@@ -78,6 +78,10 @@ public abstract class FluidRegistry
      */
     public static void initFluidIDs(BiMap<Fluid, Integer> newfluidIDs, Set<String> defaultNames)
     {
+        if (newfluidIDs == null)
+        {
+            throw new IllegalArgumentException("Fluid ID map must not be null");
+        }
         maxID = newfluidIDs.size();
         loadFluidDefaults(newfluidIDs, defaultNames);
     }
@@ -324,6 +328,11 @@ public abstract class FluidRegistry
 
     public static String getDefaultFluidName(Fluid key)
     {
+        if (key == null)
+        {
+            FMLLog.getLogger().log(Level.ERROR, "The fluid registry is corrupted. A null fluid is not properly registered. The mod that registered this is broken");
+            throw new IllegalStateException("The fluid registry is corrupted");
+        }
         String name = masterFluidReference.inverse().get(key);
         if (Strings.isNullOrEmpty(name)) {
             FMLLog.getLogger().log(Level.ERROR, "The fluid registry is corrupted. A fluid {} {} is not properly registered. The mod that registered this is broken", key.getClass().getName(), key.getName());
@@ -354,6 +363,10 @@ public abstract class FluidRegistry
 
     public static void writeDefaultFluidList(NBTTagCompound forgeData)
     {
+        if (forgeData == null)
+        {
+            throw new IllegalArgumentException("Forge data tag must not be null");
+        }
         NBTTagList tagList = new NBTTagList();
 
         for (Entry<String, Fluid> def : fluids.entrySet())

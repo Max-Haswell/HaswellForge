@@ -44,6 +44,7 @@ public class ProgressManager
     @Deprecated
     public static void pop(ProgressBar bar)
     {
+        if (bar == null) throw new IllegalArgumentException("ProgressBar to pop must not be null");
         if(bar.getSteps() != bar.getStep()) throw new IllegalStateException("can't pop unfinished ProgressBar " + bar.getTitle());
         bars.remove(bar);
         if (bar.getSteps() != 0)
@@ -89,11 +90,12 @@ public class ProgressManager
 
         public void step(Class<?> classToName, String... extra)
         {
-            step(ClassNameUtils.shortName(classToName)+Joiner.on(' ').join(extra));
+            step(ClassNameUtils.shortName(classToName)+Joiner.on(' ').join(extra == null ? new String[0] : extra));
         }
 
         public void step(String message)
         {
+            if (message == null) message = "";
             if(step >= steps) throw new IllegalStateException("too much steps for ProgressBar " + title);
             if (timeEachStep && step != 0)
             {

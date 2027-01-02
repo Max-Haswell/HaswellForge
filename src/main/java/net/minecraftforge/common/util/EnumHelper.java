@@ -205,6 +205,10 @@ public class EnumHelper
         }
         for (Class[] lookup : map)
         {
+            if (lookup == null || lookup.length == 0)
+            {
+                continue;
+            }
             if (lookup[0] == enumType)
             {
                 Class<?>[] paramTypes = new Class<?>[lookup.length - 1];

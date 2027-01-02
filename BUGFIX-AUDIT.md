@@ -1091,12 +1091,27 @@ VersionChecker) этим изменением не затронута.
 * `TopologicalSort` — внутренняя утилита сортировки загрузчика (графы строит ModSorter из данных Loader).
 * `FMLControlledNamespacedRegistry`: putObject уже бросает осмысленные NPE/IAE на null/пустые имена и null-объекты; getObject/getRaw/containsKey null-толерантны по контракту.
 
-## Версия (v57)
+## Пятьдесят пятый аудит (v58): BE1–BE3
 
-Релиз v57: внутренняя версия `ForgeVersion = 57.0.0.0`, тег и файлы — `v57`
-(`HaswellForge-v57.jar`, `HaswellForge-v57-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| BE1 | Точки входа FluidRegistry без null-guardов: `initFluidIDs(null, …)` падал NPE на `newfluidIDs.size()`; `getDefaultFluidName(null)` — Inverse.get давал null-имя, ветка «реестр повреждён» разыменовывала сам null-ключ в логе (`key.getClass().getName()`), и NPE маскировал задуманный IllegalStateException; `writeDefaultFluidList(null)` падал NPE на `forgeData.setTag` | IAE на null-карту и null-тег до разыменования; для null-ключа — тот же IllegalStateException «реестр повреждён» с null-безопасной записью в лог до броска |
+| BE2 | `EnumHelper.addEnum(Class[][] map, …)` падал NPE/ArrayIndexOutOfBounds на `lookup[0]` при null- или пустом элементе карты типов, хотя сам null-map обрабатывался грациозно (severe-лог + return null) | Null/пустые записи карты пропускаются в цикле поиска, как и отсутствующий тип |
+| BE3 | Утилиты отображения прогресса: `ClassNameUtils.shortName(null)` падал NPE на `clz.getName()`; `ProgressManager.pop(null)` — NPE на `bar.getSteps()` до `bars.remove`; `ProgressBar.step(Class, (String[]) null)` — NPE в `Joiner.join`, а `step((String) null)` на клиенте уходил в `CharMatcher.retainFrom(null)` внутри stripSpecialChars | `shortName(null)` возвращает `"null"` (конвенция String.valueOf для отображаемых имён); `pop(null)` — IAE; null-массив extra трактуется как пустой, null-сообщение — как пустая строка |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `DimensionManager.loadDimensionDataMap(null)` уже перестраивает карту из зарегистрированных измерений; `createProviderFor` уже логирует null-безопасно и сохраняет исходное исключение.
+* `FluidStack`/`FluidTank`/`TileFluidHandler`/`FluidContainerRegistry`/`CertificateHelper`/`UsernameCache` уже guard-нуты (null-стек/ресурс/сертификат/UUID).
+* `OreDictionary.registerOre(name, (Item) null)` безопасен: `registerOreImpl` отклоняет стеки с null-item (BA3).
+* `ZipperUtil.zip` уже пропускает непрочитываемые каталоги с WARN; `ChunkIOProvider` — внутренняя колбэк-пара AsynchronousExecutor, вызыватели в патчах передают загруженные объекты.
+
+## Версия (v58)
+
+Релиз v58: внутренняя версия `ForgeVersion = 58.0.0.0`, тег и файлы — `v58`
+(`HaswellForge-v58.jar`, `HaswellForge-v58-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v56 — `ForgeVersion = 56.0.0.0`.
+релиз v57 — `ForgeVersion = 57.0.0.0`.
 
 ## Оформление релизов (правило)
 
