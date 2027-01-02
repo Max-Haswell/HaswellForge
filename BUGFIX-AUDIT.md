@@ -959,12 +959,26 @@ VersionChecker) этим изменением не затронута.
 * `ModAccessTransformer.addJar` — вызывающие из CoreModManager передают открытые JarFile; файл AT-строк обрабатывает проверяемый processATFile (AL).
 * `OreDictionary.itemMatches/getOreID(ItemStack)` — null-гард'ы уже стоят.
 
-## Версия (v48)
+## Сорок шестой аудит (v49): AV1–AV2
 
-Релиз v48: внутренняя версия `ForgeVersion = 48.0.0.0`, тег и файлы — `v48`
-(`HaswellForge-v48.jar`, `HaswellForge-v48-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| AV1 | `VillagerRegistry` регистрация null-хендлеров: creation-хендлер падал криптичным NPE на `getComponentClass()`, trade-хендлер мог встать в multimap и падать отложенно в `manageVillagerTrades` при спавне жителя этого типа | Null-хендлер → IAE при регистрации в обоих методах; цикл manageVillagerTrades пропускает null-записи |
+| AV2 | `addExtraVillageComponents` добавлял null PieceWeight от хендлера в список компонентов деревни — отложенный NPE при генерации деревни вместо пропуска записи с диагностикой | Null-вес пропускается с WARN об имени хендлера |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `Loader.getCrashInformation` — null-guard мод-контроллера уже стоит (безопасна до setup).
+* `FMLCommonHandler` exitLatch/handleServerStopped — null-безопасны (AP1 закрыл getMinecraftServerInstance).
+* `FMLDeobfuscatingRemapper.loadSrgData` — длина частей SRG-строк проверяется по типам с WARN.
+* `DimensionManager.getProvider/getProviderType` — незарегистрированное измерение: понятный IAE/null по контракту.
+
+## Версия (v49)
+
+Релиз v49: внутренняя версия `ForgeVersion = 49.0.0.0`, тег и файлы — `v49`
+(`HaswellForge-v49.jar`, `HaswellForge-v49-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v47 — `ForgeVersion = 47.0.0.0`.
+релиз v48 — `ForgeVersion = 48.0.0.0`.
 
 ## Оформление релизов (правило)
 

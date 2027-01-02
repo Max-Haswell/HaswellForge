@@ -149,6 +149,10 @@ public class VillagerRegistry
      */
     public void registerVillageCreationHandler(IVillageCreationHandler handler)
     {
+        if (handler == null)
+        {
+            throw new IllegalArgumentException("Village creation handler must not be null");
+        }
         villageCreationHandlers.put(handler.getComponentClass(), handler);
     }
 
@@ -160,6 +164,10 @@ public class VillagerRegistry
      */
     public void registerVillageTradeHandler(int villagerId, IVillageTradeHandler handler)
     {
+        if (handler == null)
+        {
+            throw new IllegalArgumentException("Village trade handler must not be null");
+        }
         tradeHandlers.put(villagerId, handler);
     }
 
@@ -200,6 +208,7 @@ public class VillagerRegistry
     {
         for (IVillageTradeHandler handler : instance().tradeHandlers.get(villagerType))
         {
+            if (handler == null) continue;
             handler.manipulateTradesForVillager(villager, recipeList, random);
         }
     }
@@ -210,7 +219,13 @@ public class VillagerRegistry
         List<StructureVillagePieces.PieceWeight> parts = components;
         for (IVillageCreationHandler handler : instance().villageCreationHandlers.values())
         {
-            parts.add(handler.getVillagePieceWeight(random, i));
+            StructureVillagePieces.PieceWeight weight = handler.getVillagePieceWeight(random, i);
+            if (weight == null)
+            {
+                FMLLog.warning("Village creation handler %s returned a null PieceWeight - skipping", handler.getClass().getName());
+                continue;
+            }
+            parts.add(weight);
         }
     }
 
