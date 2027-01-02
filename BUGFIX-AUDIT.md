@@ -1032,12 +1032,27 @@ VersionChecker) этим изменением не затронута.
 * `FluidContainerRegistry` и `FluidTank.fill/drain`: уже null-guard-нуты (null fluid/data при регистрации — warning+false; null resource при fill — 0; пустой танк при drain — null).
 * `RotationHelper.getValidVanillaBlockRotations(null)`: цепочка instanceof/equality безопасно возвращает VALID_DIRECTIONS; внутренняя вызывающая сторона (Block.rotateBlock) всегда передаёт не-null мир и ось.
 
-## Версия (v53)
+## Пятьдесят первый аудит (v54): BA1–BA4
 
-Релиз v53: внутренняя версия `ForgeVersion = 53.0.0.0`, тег и файлы — `v53`
-(`HaswellForge-v53.jar`, `HaswellForge-v53-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| BA1 | `ForgeDirection.getRotation(null)` падал NPE на `axis.ordinal()`, хотя enum спроектирован вокруг UNKNOWN для невалидных входов (getOrientation возвращает UNKNOWN на id вне диапазона) | Null-ось → UNKNOWN, в том же контракте, что и невалидный id |
+| BA2 | `SimpleNetworkWrapper.sendToAll/sendTo/sendToAllAround/sendToDimension/sendToServer` и `getPacketFrom` пропускали null-сообщение в Netty (NPE глубоко в кодеке/канале вместо понятной ошибки); sendTo дополнительно пропускал null-игрока в outbound-атрибуты, sendToAllAround — null-точку | IAE на null message во всех send*/getPacketFrom, на null player в sendTo и null point в sendToAllAround — по образцу уже существующих IAE в registerMessage того же класса |
+| BA3 | `OreDictionary.getOreID(null)` создавал настоящую запись словаря с null-именем (`idToName.add(null)`): getOreName для этого id возвращал null вместо «Unknown», а doesOreNameExist(null) после этого врал true; `getOres((Integer) null)` падал NPE на `intValue()` | getOreID(null) возвращает -1 (конвенция класса для невалидных запросов, как getOreID(ItemStack)); getOres(null Integer) возвращает EMPTY_LIST (как getOres(int < 0)) |
+| BA4 | `BlockSnapshot`: мировые конструкторы падали NPE на `world.provider` при null-мире; `readFromNBT(null)` — NPE на `tag.getBoolean`; `getCurrentBlock()`/`restore()` разыменовывали transient-поле world напрямую — после десериализации или выгрузки измерения NPE вместо аккуратного false; `restoreToLocation(null world)` — тот же NPE; `writeToNBT(null)` — NPE | Конструкторы → IAE на null world; readFromNBT(null) → null; getCurrentBlock через getWorld() с null-проверкой; restore()/restoreToLocation() при недоступном/null мире возвращают false; writeToNBT(null) → IAE |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* `NetworkRegistry.newChannel` (обе формы) уже бросает RuntimeException на null name/handlers/контейнер, `getChannel` на null возвращает null; `SimpleNetworkWrapper.registerMessage` уже guard-нут IAE на null handler/type/side, конструктор канала делегирует проверку имени в newChannel.
+* `OreDictionary.registerOreImpl` уже отклоняет null ore/name с bigWarning+return; `doesOreNameExist(null)` безопасен при отсутствии null-записи (BA3 убирает источник загрязнения).
+* `ForgeDirection.getOrientation/getOpposite` уже безопасны для невалидных id (UNKNOWN-контракт).
+
+## Версия (v54)
+
+Релиз v54: внутренняя версия `ForgeVersion = 54.0.0.0`, тег и файлы — `v54`
+(`HaswellForge-v54.jar`, `HaswellForge-v54-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v52 — `ForgeVersion = 52.0.0.0`.
+релиз v53 — `ForgeVersion = 53.0.0.0`.
 
 ## Оформление релизов (правило)
 

@@ -36,6 +36,10 @@ public class BlockSnapshot implements Serializable
 
     public BlockSnapshot(World world, int x, int y, int z, Block block, int meta)
     {
+        if (world == null)
+        {
+            throw new IllegalArgumentException("World must not be null");
+        }
         this.world = world;
         this.dimId = world.provider.dimensionId;
         this.x = x;
@@ -60,6 +64,10 @@ public class BlockSnapshot implements Serializable
 
     public BlockSnapshot(World world, int x, int y, int z, Block block, int meta, NBTTagCompound nbt)
     {
+        if (world == null)
+        {
+            throw new IllegalArgumentException("World must not be null");
+        }
         this.world = world;
         this.dimId = world.provider.dimensionId;
         this.x = x;
@@ -109,6 +117,7 @@ public class BlockSnapshot implements Serializable
 
     public static BlockSnapshot readFromNBT(NBTTagCompound tag)
     {
+        if (tag == null) return null;
         NBTTagCompound nbt = tag.getBoolean("hasTE") ? tag.getCompoundTag("tileEntity") : null;
 
         return new BlockSnapshot(
@@ -125,7 +134,8 @@ public class BlockSnapshot implements Serializable
 
     public Block getCurrentBlock() 
     {
-        return world.getBlock(x, y, z);
+        World world = getWorld();
+        return world == null ? null : world.getBlock(x, y, z);
     }
 
     public World getWorld() 
@@ -165,6 +175,11 @@ public class BlockSnapshot implements Serializable
 
     public boolean restore(boolean force, boolean applyPhysics) 
     {
+        World world = getWorld();
+        if (world == null)
+        {
+            return false;
+        }
         if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x, y, z) != meta) 
         {
             if (force)
@@ -198,6 +213,7 @@ public class BlockSnapshot implements Serializable
 
     public boolean restoreToLocation(World world, int x, int y, int z, boolean force, boolean applyPhysics)
     {
+        if (world == null) return false;
         if (getCurrentBlock() != getReplacedBlock() || world.getBlockMetadata(x, y, z) != meta)
         {
             if (force)
@@ -231,6 +247,10 @@ public class BlockSnapshot implements Serializable
 
     public void writeToNBT(NBTTagCompound compound)
     {
+        if (compound == null)
+        {
+            throw new IllegalArgumentException("NBT compound must not be null");
+        }
         compound.setString("blockMod", blockIdentifier.modId);
         compound.setString("blockName", blockIdentifier.name);
         compound.setInteger("posX", x);

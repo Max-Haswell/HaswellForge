@@ -173,6 +173,7 @@ public class SimpleNetworkWrapper {
      */
     public Packet getPacketFrom(IMessage message)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
         return channels.get(Side.SERVER).generatePacketFrom(message);
     }
 
@@ -184,6 +185,7 @@ public class SimpleNetworkWrapper {
      */
     public void sendToAll(IMessage message)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.ALL);
@@ -200,6 +202,8 @@ public class SimpleNetworkWrapper {
      */
     public void sendTo(IMessage message, EntityPlayerMP player)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
+        if (player == null) throw new IllegalArgumentException("Player must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.PLAYER);
@@ -217,6 +221,8 @@ public class SimpleNetworkWrapper {
      */
     public void sendToAllAround(IMessage message, NetworkRegistry.TargetPoint point)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
+        if (point == null) throw new IllegalArgumentException("Target point must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.ALLAROUNDPOINT);
@@ -234,6 +240,7 @@ public class SimpleNetworkWrapper {
      */
     public void sendToDimension(IMessage message, int dimensionId)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.DIMENSION);
@@ -250,6 +257,7 @@ public class SimpleNetworkWrapper {
      */
     public void sendToServer(IMessage message)
     {
+        if (message == null) throw new IllegalArgumentException("Message must not be null");
         synchronized (channels)
         {
             channels.get(Side.CLIENT).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.TOSERVER);

@@ -66,6 +66,7 @@ public enum ForgeDirection
 
     public ForgeDirection getRotation(ForgeDirection axis)
     {
+        if (axis == null) return UNKNOWN;
     	return getOrientation(ROTATION_MATRIX[axis.ordinal()][ordinal()]);
     }
 }

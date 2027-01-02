@@ -267,6 +267,7 @@ public class OreDictionary
      */
     public static int getOreID(String name)
     {
+        if (name == null) return -1;
         Integer val = nameToId.get(name);
         if (val == null)
         {
@@ -441,7 +442,7 @@ public class OreDictionary
     @Deprecated // Use the named version not int
     public static ArrayList<ItemStack> getOres(Integer id) //TODO: delete in 1.8 in favor of unboxed version below
     {
-       return getOres((int)id.intValue());
+       return id == null ? EMPTY_LIST : getOres((int)id.intValue());
     }
     private static ArrayList<ItemStack> getOres(int id) //TODO: change to ImmutibleList<ItemStack> in 1.8, also make private
     {
