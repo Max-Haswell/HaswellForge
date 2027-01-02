@@ -1,5 +1,6 @@
 package net.minecraftforge.event.world;
 
+import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
 /**
@@ -17,8 +18,17 @@ public class ChunkEvent extends WorldEvent
     
     public ChunkEvent(Chunk chunk)
     {
-        super(chunk.worldObj);
+        super(requireChunkWorld(chunk));
         this.chunk = chunk;
+    }
+
+    private static World requireChunkWorld(Chunk chunk)
+    {
+        if (chunk == null)
+        {
+            throw new IllegalArgumentException("Chunk event chunk must not be null");
+        }
+        return chunk.worldObj;
     }
     
     public Chunk getChunk()

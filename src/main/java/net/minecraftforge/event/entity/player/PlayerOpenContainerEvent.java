@@ -24,6 +24,10 @@ public class PlayerOpenContainerEvent extends PlayerEvent
     public PlayerOpenContainerEvent(EntityPlayer player, Container openContainer)
     {
         super(player);
+        if (player == null || openContainer == null)
+        {
+            throw new IllegalArgumentException("Player open container event player and container must not be null");
+        }
         this.canInteractWith = openContainer.canInteractWith(player);
     }
 }

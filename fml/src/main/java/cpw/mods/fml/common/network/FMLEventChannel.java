@@ -122,6 +122,7 @@ public class FMLEventChannel {
      */
     public void sendToAll(FMLProxyPacket pkt)
     {
+        if (pkt == null) throw new IllegalArgumentException("Packet must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.ALL);
@@ -137,6 +138,8 @@ public class FMLEventChannel {
      */
     public void sendTo(FMLProxyPacket pkt, EntityPlayerMP player)
     {
+        if (pkt == null) throw new IllegalArgumentException("Packet must not be null");
+        if (player == null) throw new IllegalArgumentException("Player must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.PLAYER);
@@ -152,6 +155,8 @@ public class FMLEventChannel {
      */
     public void sendToAllAround(FMLProxyPacket pkt, NetworkRegistry.TargetPoint point)
     {
+        if (pkt == null) throw new IllegalArgumentException("Packet must not be null");
+        if (point == null) throw new IllegalArgumentException("Target point must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.ALLAROUNDPOINT);
@@ -167,6 +172,7 @@ public class FMLEventChannel {
      */
     public void sendToDimension(FMLProxyPacket pkt, int dimensionId)
     {
+        if (pkt == null) throw new IllegalArgumentException("Packet must not be null");
         synchronized (channels)
         {
             channels.get(Side.SERVER).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.DIMENSION);
@@ -181,6 +187,7 @@ public class FMLEventChannel {
      */
     public void sendToServer(FMLProxyPacket pkt)
     {
+        if (pkt == null) throw new IllegalArgumentException("Packet must not be null");
         synchronized (channels)
         {
             channels.get(Side.CLIENT).attr(FMLOutboundHandler.FML_MESSAGETARGET).set(FMLOutboundHandler.OutboundTarget.TOSERVER);

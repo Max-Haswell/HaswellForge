@@ -92,7 +92,16 @@ public class LivingSpawnEvent extends LivingEvent
     {
         public AllowDespawn(EntityLiving entity)
         {
-            super(entity, entity.worldObj, (float)entity.posX, (float)entity.posY, (float)entity.posZ);
+            super(requireEntity(entity), entity.worldObj, (float)entity.posX, (float)entity.posY, (float)entity.posZ);
+        }
+
+        private static EntityLiving requireEntity(EntityLiving entity)
+        {
+            if (entity == null)
+            {
+                throw new IllegalArgumentException("Allow despawn event entity must not be null");
+            }
+            return entity;
         }
         
     }

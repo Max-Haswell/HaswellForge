@@ -79,6 +79,7 @@ public class ForgeHooks
 
     public static ItemStack getGrassSeed(World world)
     {
+        if (world == null) return null;
         SeedEntry entry = (SeedEntry)WeightedRandom.getRandomItem(world.rand, seedList);
         if (entry == null || entry.seed == null)
         {

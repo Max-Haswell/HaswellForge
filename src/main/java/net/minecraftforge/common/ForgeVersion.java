@@ -9,8 +9,8 @@ import java.util.Locale;
 
 public class ForgeVersion
 {
-    // Haswell-Forge internal version: 55.0.0.0 (release tag/artifact: v55)
-    public static final int majorVersion    = 55;
+    // Haswell-Forge internal version: 56.0.0.0 (release tag/artifact: v56)
+    public static final int majorVersion    = 56;
     public static final int minorVersion    = 0;
     public static final int revisionVersion = 0;
     public static final int buildVersion    = 0;

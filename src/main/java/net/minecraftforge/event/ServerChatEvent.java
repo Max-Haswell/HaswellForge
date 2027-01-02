@@ -31,6 +31,10 @@ public class ServerChatEvent extends Event
     public ServerChatEvent(EntityPlayerMP player, String message, ChatComponentTranslation component)
     {
         super();
+        if (player == null || player.getGameProfile() == null)
+        {
+            throw new IllegalArgumentException("Server chat event player and game profile must not be null");
+        }
         this.message = message;
         this.player = player;
         this.username = player.getGameProfile().getName();

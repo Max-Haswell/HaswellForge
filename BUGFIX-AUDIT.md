@@ -1062,12 +1062,26 @@ VersionChecker) этим изменением не затронута.
 * `ForgeRuntimeCodec` уже оборачивает усечённые пакеты в DecoderException (тот же паттерн, что AR в FMLRuntimeCodec); отрицательный размер списка в FluidIdMapMessage уже отсекается с ERROR.
 * `AsynchronousExecutor`: конструктор уже бросает IAE на null provider; внутренние вызывающие chunk-io передают не-null параметры.
 
-## Версия (v55)
+## Пятьдесят третий аудит (v56): BC1–BC3
 
-Релиз v55: внутренняя версия `ForgeVersion = 55.0.0.0`, тег и файлы — `v55`
-(`HaswellForge-v55.jar`, `HaswellForge-v55-client.jar`, drop-in копия для
+| # | Ошибка: что это и что делала | Решение: как исправлено |
+|---|---|---|
+| BC1 | `FMLEventChannel.sendToAll/sendTo/sendToAllAround/sendToDimension/sendToServer` пропускали null-пакет (и null-игрока/null-точку в sendTo/sendToAllAround) прямо в Netty-канал — NPE глубоко в outbound-хендлере вместо понятной ошибки на границе; SimpleNetworkWrapper был исправлен в BA2, этот второй публичный send-API остался без проверок | IAE на null packet во всех send*, на null player в sendTo и null point в sendToAllAround — зеркально BA2 |
+| BC2 | Конструкторы событий, разыменовывающие аргументы без проверки: `ServerChatEvent` — `player.getGameProfile().getName()`; `PlayerOpenContainerEvent` — `openContainer.canInteractWith(player)`; `ChunkEvent` — `super(chunk.worldObj)`; `LivingSpawnEvent.AllowDespawn` — `entity.worldObj`/posX в аргументах super-вызова. Null-аргумент давал голый NPE вместо понятного IAE (как уже чинилось в AT для BlockEvent) | IAE на null-игрока/профиль, игрока/контейнер, чанк (статический require-хелпер в super-вызове, как AT) и сущность (requireEntity первым аргументом super) |
+| BC3 | `ForgeHooks.getGrassSeed(null world)` падал NPE на `world.rand`, хотя метод и так возвращает null при отсутствии семян | Null-мир → null, в существующей конвенции «нет семян» |
+
+### Проверено в этом проходе, сознательно не изменено
+
+* Остальные конструкторы событий (ExplosionEvent, CheckSpawn/SpecialSpawn и др.) только сохраняют аргументы, без разыменования — изменений не требуют.
+* `FMLEventChannel.register/unregister` делегируют в EventBus, который уже null-безопасен (AZ).
+* Внутренние фабрики передают не-null значения: ForgeHooks.onServerChatEvent — `net.playerEntity`, canInteractWith — `player.openContainer`, патчи Chunk/ChunkProviderClient — `this`/загруженный чанк; BlockTallGrass передаёт в getGrassSeed свой мир.
+
+## Версия (v56)
+
+Релиз v56: внутренняя версия `ForgeVersion = 56.0.0.0`, тег и файлы — `v56`
+(`HaswellForge-v56.jar`, `HaswellForge-v56-client.jar`, drop-in копия для
 GravitLauncher `forge-1.7.10-10.13.4.1614-1.7.10-universal.jar`). Предыдущий
-релиз v54 — `ForgeVersion = 54.0.0.0`.
+релиз v55 — `ForgeVersion = 55.0.0.0`.
 
 ## Оформление релизов (правило)
 
